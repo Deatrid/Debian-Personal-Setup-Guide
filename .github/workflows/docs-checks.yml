@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-# Validate PR content with the trusted validator from the target branch.
+# Run unprivileged validation for pushes and pull requests.
 
 name: Documentation checks
 
@@ -9,7 +9,7 @@ on:
     branches:
       - main
       - 'spdx-*'
-  pull_request_target:
+  pull_request:
     branches:
       - main
   workflow_dispatch:
@@ -21,42 +21,20 @@ jobs:
   documentation:
     name: Validate project documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out trusted validator from the target revision
+      - name: Check out the revision to validate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
-          path: trusted
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch Pull Request commit without executing its code
-        if: github.event_name == 'pull_request_target'
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: git -C trusted fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
-
-      - name: Create read-only candidate worktree
-        if: github.event_name == 'pull_request_target'
-        env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          CANDIDATE_PATH: ${{ runner.temp }}/debian-guide-candidate
-        run: git -C trusted worktree add --detach "$CANDIDATE_PATH" "$PR_HEAD_SHA"
-
-      - name: Install trusted, hash-pinned SPDX validation dependencies
+      - name: Install hash-pinned SPDX validation dependencies
         run: >-
           python3 -m pip install --require-hashes --only-binary=:all:
-          -r trusted/requirements-doc-checks.txt
+          -r requirements-doc-checks.txt
 
-      - name: Run trusted unit tests
-        run: python3 -m unittest discover --start-directory trusted/tests --verbose
+      - name: Run automated tests
+        run: python3 -m unittest discover --start-directory tests --verbose
 
-      - name: Validate Pull Request content with the trusted validator
-        if: github.event_name == 'pull_request_target'
-        env:
-          CANDIDATE_PATH: ${{ runner.temp }}/debian-guide-candidate
-        run: python3 trusted/scripts/check_docs.py --root "$CANDIDATE_PATH"
-
-      - name: Validate checked-out trusted revision
-        if: github.event_name != 'pull_request_target'
-        run: python3 trusted/scripts/check_docs.py --root trusted
+      - name: Validate documentation and SPDX metadata
+        run: python3 scripts/check_docs.py
