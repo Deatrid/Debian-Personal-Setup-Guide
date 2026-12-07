@@ -22,7 +22,7 @@ import check_archive_compliance as compliance  # noqa: E402
 
 class ArchivePolicyTests(unittest.TestCase):
     def test_safe_member_name_rejects_traversal_and_non_normalized_paths(self) -> None:
-        for value in ("../outside", "/absolute", "a/../b", "./file", "a//b", "a\\\\b", ""):
+        for value in ("../outside", "/absolute", "a/../b", "./file", "a//b", "a\\b", ""):
             with self.subTest(value=value):
                 self.assertFalse(compliance.safe_member_name(value))
         self.assertTrue(compliance.safe_member_name("docs/README.md"))
@@ -61,7 +61,7 @@ class ArchivePolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             subprocess.run(["git", "init", "-q", str(root)], check=True)
-            content = b"# archive fixture\\n"
+            content = b"# archive fixture\n"
             blob_oid = compliance.git_blob_oid(content, root)
             payload = io.BytesIO()
             with tarfile.open(fileobj=payload, mode="w:xz") as archive:
@@ -99,12 +99,12 @@ class ArchivePolicyTests(unittest.TestCase):
             license_bytes = b"fixture license"
             (root / "LICENSE").write_bytes(license_bytes)
             header_ru = (
-                "<!--\\nSPDX-FileCopyrightText: 2026 Deatrid\\n"
-                "SPDX-License-Identifier: GPL-3.0-only\\n-->\\n"
+                "<!--\nSPDX-FileCopyrightText: 2026 Deatrid\n"
+                "SPDX-License-Identifier: GPL-3.0-only\n-->\n"
             )
             header_en = header_ru
-            (root / "ARCHIVE_INDEX.ru.md").write_text(header_ru + "# Индекс\\n\\n## Правила\\n", encoding="utf-8")
-            (root / "ARCHIVE_INDEX.en.md").write_text(header_en + "# Index\\n\\n## Rules\\n", encoding="utf-8")
+            (root / "ARCHIVE_INDEX.ru.md").write_text(header_ru + "# Индекс\n\n## Правила\n", encoding="utf-8")
+            (root / "ARCHIVE_INDEX.en.md").write_text(header_en + "# Index\n\n## Rules\n", encoding="utf-8")
             subprocess.run(["git", "-C", str(root), "add", "--all"], check=True)
             subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "fixture"], check=True)
             revision = subprocess.run(
