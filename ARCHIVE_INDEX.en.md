@@ -17,6 +17,7 @@ This branch is reserved exclusively for archived snapshots of the project's sour
 - Published snapshots are never modified or deleted. Corrections are published as new snapshots.
 - The archive checksum and successful extraction are verified before publication.
 - GitHub Actions checks that published snapshots are not deleted, moved, or modified and that no files are added to an existing snapshot directory.
+- To enforce this before changes are merged, `archives` branch protection must require the `Verify archive snapshot immutability` check and prohibit direct pushes, force pushes, and branch deletion. The workflow alone does not block a direct push.
 
 ## Naming
 
