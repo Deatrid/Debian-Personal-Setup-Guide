@@ -27,28 +27,41 @@ This independent branch is reserved exclusively for immutable project snapshots 
 
 Until the first official release, snapshots use the `snapshot-YYYY-MM-DD` naming pattern. The directory date must match the `Created-UTC` date in the manifest. Later releases use a `vMAJOR.MINOR.PATCH` version.
 
+## Published snapshots
+
+The first snapshot of the main branch has been published:
+
+- Directory: [`snapshots/snapshot-2026-12-07/`](snapshots/snapshot-2026-12-07/)
+- `Source-Ref`: `refs/heads/main`
+- `Source-Commit`: `c144b701d1aa0fbb463fbdf15d63733b25355e58`
+- `Created-UTC`: `2026-12-07T13:17:03Z`
+- `File-Count`: `18`
+- SHA-256 of `source.tar.xz`: `1ab0622fca218a9d450491ab426dd8bf9ad4e3f21eff43c75357ffc652418cf7`
+
+The snapshot contains the Git-tracked tree of the specified source commit. Later snapshots are added in separate directories; the contents of an already published directory are never changed.
+
 ## Manifest format
 
 `MANIFEST.txt` uses one `Key: value` entry per line:
 
 - `Snapshot`
 - `Source-Repository`
-- `Source-Ref` — `refs/heads/main` or a full `refs/tags/...` ref
+- `Source-Ref` — `refs/heads/main` or a full `refs/tags/...` tag
 - `Source-Commit` — the full 40-character commit SHA
 - `Created-UTC` — an ISO 8601 timestamp with timezone
 - `Archive` — `source.tar.xz`
 - `File-Count` — the number of Git files in the source commit
 
-Example:
+Example manifest structure:
 
 ```text
-Snapshot: snapshot-2026-12-07
+Snapshot: snapshot-YYYY-MM-DD
 Source-Repository: Deatrid/Debian-Personal-Setup-Guide
 Source-Ref: refs/heads/main
-Source-Commit: <full commit SHA>
-Created-UTC: 2026-12-07T12:00:00Z
+Source-Commit: <full 40-character commit SHA>
+Created-UTC: YYYY-MM-DDTHH:MM:SSZ
 Archive: source.tar.xz
-File-Count: 16
+File-Count: <number of Git files>
 ```
 
 ## Snapshot layout
@@ -69,4 +82,4 @@ This branch stores versions inside the same GitHub repository. By itself, it is 
 
 ## Current status
 
-The branch and archive index have been initialized. No snapshots have been published yet. Append-only and snapshot-completeness checks run through GitHub Actions.
+The `archives` branch contains the first published snapshot of `main`. Append-only, snapshot-completeness, source Git-tree equivalence, and branch-licensing checks run through GitHub Actions.
