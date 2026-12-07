@@ -5,8 +5,9 @@ name: Documentation checks
 
 on:
   push:
-    branches-ignore:
-      - archives
+    branches:
+      - main
+      - 'spdx-*'
   pull_request:
     branches:
       - main
