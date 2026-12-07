@@ -129,6 +129,32 @@ class InventoryTests(unittest.TestCase):
             errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "item.bin", "item.bin.license"])
             self.assertTrue(any("sidecar must be a regular, non-symlink file" in e for e in errors))
 
+    def test_license_text_exception_is_limited_to_root_license(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root,
+                '[files."other.txt"]\nclassification = "license-text"\n'
+                'reason = "not a root license"\n')
+            (root / "other.txt").write_text("not a license", encoding="utf-8")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "other.txt"])
+            self.assertTrue(any("only root LICENSE may use license-text classification" in e for e in errors))
+
+    def test_third_party_source_requires_https(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root,
+                '[files."vendor/item.bin"]\nclassification = "third-party"\n'
+                'reason = "fixture"\nsource = "http://example.org/item"\n'
+                'license = "MIT"\ncopyright = ["2024 Example Author"]\n')
+            (root / "vendor").mkdir()
+            (root / "vendor/item.bin").write_bytes(b"binary")
+            (root / "vendor/item.bin.license").write_text(
+                "SPDX-FileCopyrightText: 2024 Example Author\n"
+                "SPDX-License-Identifier: MIT\n", encoding="utf-8")
+            errors = self.scan(root, [
+                "LICENSE", "SPDX_POLICY.toml", "vendor/item.bin", "vendor/item.bin.license"])
+            self.assertTrue(any("requires an HTTPS source" in e for e in errors))
+
     def test_policy_version_rejects_boolean(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
