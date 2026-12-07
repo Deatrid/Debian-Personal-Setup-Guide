@@ -32,6 +32,8 @@ The repository is establishing the project's foundations and defining the intend
 - [Политика маркировки SPDX — Russian](SPDX_POLICY.ru.md)
 - [SPDX Marking Policy](SPDX_POLICY.en.md)
 - [GNU GPL v3 license text](LICENSE)
+- [CI Trust Model](CI_TRUST_MODEL.en.md)
+- [Модель доверия CI — Russian](CI_TRUST_MODEL.ru.md)
 
 ## License
 

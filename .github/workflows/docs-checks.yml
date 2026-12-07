@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-# Validate main and SPDX hardening changes; keep archives out of this workflow.
+# Run unprivileged validation for pushes and pull requests.
 
 name: Documentation checks
 
@@ -21,15 +21,17 @@ jobs:
   documentation:
     name: Validate project documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out repository
+      - name: Check out the revision to validate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Install pinned SPDX validation dependencies
+      - name: Install hash-pinned SPDX validation dependencies
         run: >-
-          python3 -m pip install --require-hashes --only-binary=:all: -r requirements-doc-checks.txt
+          python3 -m pip install --require-hashes --only-binary=:all:
+          -r requirements-doc-checks.txt
 
       - name: Run automated tests
         run: python3 -m unittest discover --start-directory tests --verbose

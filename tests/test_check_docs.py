@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -92,6 +93,14 @@ class InventoryTests(unittest.TestCase):
             check_docs.ERRORS.clear()
             check_docs.check_spdx(paths)
         return list(check_docs.ERRORS)
+
+    def test_git_inventory_uses_explicit_worktree_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            (root / "candidate.md").write_text("candidate", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "candidate.md"], check=True)
+            self.assertEqual(check_docs.inventory(root), ["candidate.md"])
 
     def test_git_inventory_is_nul_delimited(self) -> None:
         result = mock.Mock(stdout=b"README.md\0docs/a b.md\0README.md\0")

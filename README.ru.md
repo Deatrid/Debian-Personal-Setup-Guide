@@ -32,6 +32,8 @@ Debian Personal Setup Guide — персональный проект по по�
 - [Политика маркировки SPDX](SPDX_POLICY.ru.md)
 - [SPDX Marking Policy — English](SPDX_POLICY.en.md)
 - [Текст лицензии GNU GPL v3](LICENSE)
+- [Модель доверия CI](CI_TRUST_MODEL.ru.md)
+- [CI Trust Model — English](CI_TRUST_MODEL.en.md)
 
 ## Лицензия
 
