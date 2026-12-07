@@ -41,11 +41,11 @@ This policy defines how Debian Personal Setup Guide records authorship and licen
 - Every `.license` file must correspond to an existing file; orphan sidecars are errors.
 - Exceptions are registered only for exact paths in `SPDX_POLICY.toml`, with a classification and reason; path globs and broad patterns are not permitted.
 - A third-party file entry must include `classification = "third-party"`, an HTTPS source, a reason for inclusion, the exact SPDX expression, and the expected copyright notices. These values must match the file metadata or its `.license` sidecar.
-- The root `LICENSE` is registered as `(license-text``: it contains the complete, unmodified GNU GPL v3 text, whose copyright notices belong to the relevant rights holder. No fictitious Deatrid notice is added to it.
+- The root `LICENSE` is registered as `license-text`: it contains the complete, unmodified GNU GPL v3 text, whose copyright notices belong to the relevant rights holder. No fictitious Deatrid notice is added to it.
 
 ## 6. Automated validation
 
-GitHub Actions installs the version- and SHA-256-pinned dependencies from `requirements-doc-checks.txt`, runs the unit tests, and then checks inventory, file classification, SPDX headers, SPDX License Expressions, localization, Markdown, and the root license text. Local checks require Python 3.11 or newer and a virtual environment:
+GitHub Actions installs the version- and SHA-256-pinned dependencies from `requirements-doc-checks.txt`, runs the unit tests, and then checks inventory, file classification, SPDX headers, SPDX License Expressions, localization, Markdown, and the complete root `LICENSE` file against its pinned SHA-256 digest. Local checks require Python 3.11 or newer and a virtual environment:
 
 ```sh
 python3 -m venv .venv
