@@ -5,8 +5,8 @@ name: Documentation checks
 
 on:
   push:
-    branches:
-      - main
+    branches-ignore:
+      - archives
   pull_request:
     branches:
       - main
