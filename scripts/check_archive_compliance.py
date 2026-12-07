@@ -236,7 +236,7 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
     source_ref = values.get("Source-Ref", "")
     if source_ref != "refs/heads/main" and not re.fullmatch(r"refs/tags/[A-Za-z0-9._/-]+", source_ref):
         errors.append(f"{folder_name}/MANIFEST.txt: Source-Ref must be refs/heads/main or a full refs/tags/<name>")
-    return (values if set(values) == REQUIRED_MANIFEST_KEYS else None), errors
+    return (values if not errors else None), errors
 
 
 def safe_member_name(name: str) -> bool:
