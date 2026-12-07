@@ -388,6 +388,7 @@ def main() -> int:
             print(f" - {error}")
         return 1
     print(f"Documentation and SPDX checks passed for {len(paths)} Git files.")
+    print("Root LICENSE matches the pinned SHA-256 digest.")
     return 0
 
 
