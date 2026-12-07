@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import lzma
 import posixpath
 import re
 import subprocess
@@ -274,75 +275,91 @@ def source_tree(revision: str, folder_name: str, root: Path) -> tuple[dict[str, 
 
 
 def validate_archive_bytes(data: bytes, expected: dict[str, tuple[str, str]], folder_name: str, root: Path) -> list[str]:
+    """Inspect a TAR/XZ stream without extracting files or retaining all headers."""
     errors: list[str] = []
     if len(data) > MAX_COMPRESSED_ARCHIVE_BYTES:
         return [f"{folder_name}/source.tar.xz: compressed archive exceeds the 256 MiB safety limit"]
     if len(expected) > MAX_ARCHIVE_ENTRIES:
         return [f"{folder_name}/source.tar.xz: source tree exceeds the 10,000-file safety limit"]
+
+    actual_files: set[str] = set()
+    seen_names: set[str] = set()
+    total_size = 0
+    entry_count = 0
     try:
-        with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as archive:
-            members = archive.getmembers()
-            if len(members) > MAX_ARCHIVE_ENTRIES * 2:
-                return [f"{folder_name}/source.tar.xz: archive contains too many entries"]
-            total_size = sum(member.size for member in members if member.isfile())
-            if total_size > MAX_UNCOMPRESSED_ARCHIVE_BYTES:
-                return [f"{folder_name}/source.tar.xz: uncompressed data exceeds the 512 MiB safety limit"]
-            if any(member.size > MAX_COMPRESSED_ARCHIVE_BYTES for member in members if member.isfile()):
-                return [f"{folder_name}/source.tar.xz: an archive member exceeds the 256 MiB safety limit"]
-            files: dict[str, tarfile.TarInfo] = {}
-            for member in members:
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r|xz") as archive:
+            for member in archive:
+                entry_count += 1
+                if entry_count > MAX_ARCHIVE_ENTRIES * 2:
+                    errors.append(f"{folder_name}/source.tar.xz: archive contains too many entries")
+                    break
+
                 raw_name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
                 if not safe_member_name(raw_name):
                     errors.append(f"{folder_name}/source.tar.xz: unsafe archive path: {member.name!r}")
                     continue
+                if raw_name in seen_names:
+                    errors.append(f"{folder_name}/source.tar.xz: duplicate archive path: {raw_name}")
+                    continue
+                seen_names.add(raw_name)
+
                 if member.isdir():
                     continue
                 if not (member.isfile() or member.issym()):
                     errors.append(f"{folder_name}/source.tar.xz: unsupported archive entry type: {member.name}")
                     continue
-                if raw_name in files:
-                    errors.append(f"{folder_name}/source.tar.xz: duplicate archive path: {raw_name}")
-                    continue
+
                 if member.issym():
                     target = member.linkname
                     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(raw_name), target))
                     if not target or target.startswith("/") or "\\" in target or resolved == ".." or resolved.startswith("../"):
                         errors.append(f"{folder_name}/source.tar.xz: unsafe symbolic link: {raw_name} -> {target}")
                         continue
-                files[raw_name] = member
+                    content = target.encode("utf-8", "surrogateescape")
+                else:
+                    if member.size < 0 or member.size > MAX_COMPRESSED_ARCHIVE_BYTES:
+                        errors.append(f"{folder_name}/source.tar.xz: invalid or oversized member: {raw_name}")
+                        continue
+                    total_size += member.size
+                    if total_size > MAX_UNCOMPRESSED_ARCHIVE_BYTES:
+                        errors.append(f"{folder_name}/source.tar.xz: uncompressed data exceeds the 512 MiB safety limit")
+                        break
+                    stream = archive.extractfile(member)
+                    if stream is None:
+                        errors.append(f"{folder_name}/source.tar.xz: cannot read file: {raw_name}")
+                        continue
+                    content = stream.read()
+                    if len(content) != member.size:
+                        errors.append(f"{folder_name}/source.tar.xz: truncated file data: {raw_name}")
+                        continue
 
-            actual_paths, expected_paths = set(files), set(expected)
-            for path in sorted(expected_paths - actual_paths):
-                errors.append(f"{folder_name}/source.tar.xz: missing source file: {path}")
-            for path in sorted(actual_paths - expected_paths):
-                errors.append(f"{folder_name}/source.tar.xz: unexpected file: {path}")
-
-            for path in sorted(actual_paths & expected_paths):
-                member = files[path]
-                mode, expected_oid = expected[path]
+                actual_files.add(raw_name)
+                expected_entry = expected.get(raw_name)
+                if expected_entry is None:
+                    continue
+                mode, expected_oid = expected_entry
                 if mode == "120000":
                     if not member.issym():
-                        errors.append(f"{folder_name}/source.tar.xz: {path} must remain a symbolic link")
+                        errors.append(f"{folder_name}/source.tar.xz: {raw_name} must remain a symbolic link")
                         continue
-                    content = member.linkname.encode("utf-8", "surrogateescape")
                 else:
                     if not member.isfile() or member.issym():
-                        errors.append(f"{folder_name}/source.tar.xz: {path} must be a regular file")
+                        errors.append(f"{folder_name}/source.tar.xz: {raw_name} must be a regular file")
                         continue
                     executable = bool(member.mode & 0o111)
                     if executable != (mode == "100755"):
-                        errors.append(f"{folder_name}/source.tar.xz: executable mode mismatch: {path}")
-                    stream = archive.extractfile(member)
-                    if stream is None:
-                        errors.append(f"{folder_name}/source.tar.xz: cannot read file: {path}")
-                        continue
-                    content = stream.read()
+                        errors.append(f"{folder_name}/source.tar.xz: executable mode mismatch: {raw_name}")
                 if git_blob_oid(content, root) != expected_oid:
-                    errors.append(f"{folder_name}/source.tar.xz: content does not match source commit: {path}")
-    except (OSError, tarfile.TarError, EOFError) as error:
-        errors.append(f"{folder_name}/source.tar.xz: invalid or unreadable XZ/TAR archive: {error}")
-    return errors
+                    errors.append(f"{folder_name}/source.tar.xz: content does not match source commit: {raw_name}")
 
+    except (OSError, tarfile.TarError, EOFError, lzma.LZMAError) as error:
+        errors.append(f"{folder_name}/source.tar.xz: invalid or unreadable XZ/TAR archive: {error}")
+
+    for path in sorted(set(expected) - actual_files):
+        errors.append(f"{folder_name}/source.tar.xz: missing source file: {path}")
+    for path in sorted(actual_files - set(expected)):
+        errors.append(f"{folder_name}/source.tar.xz: unexpected file: {path}")
+    return errors
 
 def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROOT) -> list[str]:
     errors: list[str] = []
