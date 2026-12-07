@@ -16,6 +16,7 @@ This branch is reserved exclusively for archived snapshots of the project's sour
 - Each snapshot includes a compressed source archive, a manifest, and a SHA-256 checksum file.
 - Published snapshots are never modified or deleted. Corrections are published as new snapshots.
 - The archive checksum and successful extraction are verified before publication.
+- GitHub Actions checks that published snapshots are not deleted, moved, or modified and that no files are added to an existing snapshot directory.
 
 ## Naming
 
@@ -35,4 +36,4 @@ This branch stores versions inside the same GitHub repository. By itself, it is 
 
 ## Current status
 
-The branch and archive index have been initialized. No source snapshots have been published yet.
+The branch and archive index have been initialized. No source snapshots have been published yet. The append-only check runs through GitHub Actions.
