@@ -14,12 +14,15 @@ import subprocess
 import sys
 import tarfile
 from datetime import date, datetime, timezone
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "Deatrid/Debian-Personal-Setup-Guide"
 LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 SNAPSHOT_ROOT = "snapshots"
+MAX_COMPRESSED_ARCHIVE_BYTES = 256 * 1024 * 1024
+MAX_UNCOMPRESSED_ARCHIVE_BYTES = 512 * 1024 * 1024
+MAX_ARCHIVE_ENTRIES = 10000
 REQUIRED_SNAPSHOT_FILES = {"MANIFEST.txt", "SHA256SUMS", "source.tar.xz"}
 REQUIRED_MANIFEST_KEYS = {
     "Snapshot", "Source-Repository", "Source-Ref", "Source-Commit",
@@ -272,9 +275,20 @@ def source_tree(revision: str, folder_name: str, root: Path) -> tuple[dict[str, 
 
 def validate_archive_bytes(data: bytes, expected: dict[str, tuple[str, str]], folder_name: str, root: Path) -> list[str]:
     errors: list[str] = []
+    if len(data) > MAX_COMPRESSED_ARCHIVE_BYTES:
+        return [f"{folder_name}/source.tar.xz: compressed archive exceeds the 256 MiB safety limit"]
+    if len(expected) > MAX_ARCHIVE_ENTRIES:
+        return [f"{folder_name}/source.tar.xz: source tree exceeds the 10,000-file safety limit"]
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as archive:
             members = archive.getmembers()
+            if len(members) > MAX_ARCHIVE_ENTRIES * 2:
+                return [f"{folder_name}/source.tar.xz: archive contains too many entries"]
+            total_size = sum(member.size for member in members if member.isfile())
+            if total_size > MAX_UNCOMPRESSED_ARCHIVE_BYTES:
+                return [f"{folder_name}/source.tar.xz: uncompressed data exceeds the 512 MiB safety limit"]
+            if any(member.size > MAX_COMPRESSED_ARCHIVE_BYTES for member in members if member.isfile()):
+                return [f"{folder_name}/source.tar.xz: an archive member exceeds the 256 MiB safety limit"]
             files: dict[str, tarfile.TarInfo] = {}
             for member in members:
                 raw_name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
