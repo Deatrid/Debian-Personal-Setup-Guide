@@ -77,6 +77,26 @@ class ArchivePolicyTests(unittest.TestCase):
             )
             self.assertEqual(errors, [])
 
+    def test_tar_rejects_unsafe_symbolic_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            payload = io.BytesIO()
+            with tarfile.open(fileobj=payload, mode="w:xz") as archive:
+                info = tarfile.TarInfo("docs/link")
+                info.type = tarfile.SYMTYPE
+                info.linkname = "../../outside"
+                archive.addfile(info)
+            errors = compliance.validate_archive_bytes(
+                payload.getvalue(), {}, "snapshot-2026-12-07", root)
+            self.assertTrue(any("unsafe symbolic link" in error for error in errors))
+
+    def test_compressed_archive_size_limit_is_enforced(self) -> None:
+        with mock.patch.object(compliance, "MAX_COMPRESSED_ARCHIVE_BYTES", 0):
+            errors = compliance.validate_archive_bytes(
+                b"x", {}, "snapshot-2026-12-07", Path("."))
+        self.assertTrue(any("compressed archive exceeds" in error for error in errors))
+
     def test_tar_rejects_parent_directory_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
