@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 import tarfile
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +29,7 @@ ALLOWED_SPDX_TAGS = {
     "FileCopyrightText", "License-Identifier", "FileContributor",
     "FileComment", "FileNotice",
 }
-TAG_RE = re.compile(r"SPDX-([A-Za-z][A-Za-z0-9-]*):\\s*(\\S(?:.*\\S)?)")
+TAG_RE = re.compile(r"SPDX-([A-Za-z][A-Za-z0-9-]*):\s*(\S(?:.*\S)?)")
 HASH_EXTENSIONS = {".py", ".sh", ".yml", ".yaml", ".toml", ".cfg", ".conf", ".ini", ".service"}
 HTML_EXTENSIONS = {".md", ".html", ".htm", ".xml", ".svg"}
 HASH_NAMES = {".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
@@ -61,11 +61,11 @@ def git_succeeds(arguments: list[str], root: Path = ROOT) -> bool:
 def tree_entries(revision: str, root: Path = ROOT) -> dict[str, tuple[str, str, str]]:
     raw = git_output(["ls-tree", "-r", "-z", "--full-tree", revision], root)
     entries: dict[str, tuple[str, str, str]] = {}
-    for record in raw.split(b"\\0"):
+    for record in raw.split(b"\0"):
         if not record:
             continue
         try:
-            metadata, encoded_path = record.split(b"\\t", 1)
+            metadata, encoded_path = record.split(b"\t", 1)
             mode, object_type, object_id = metadata.decode("ascii").split()
         except (ValueError, UnicodeDecodeError) as error:
             raise RuntimeError("Git returned a malformed tree entry") from error
@@ -82,10 +82,10 @@ def blob_text(revision: str, path: str, root: Path = ROOT) -> str:
 
 
 def leading_header(content: str, path: str) -> str | None:
-    content = content.removeprefix("\\ufeff")
+    content = content.removeprefix("\ufeff")
     suffix = Path(path).suffix.lower()
     if suffix in HTML_EXTENSIONS:
-        match = re.match(r"\\A\\s*<!--(.*?)-->", content, re.S)
+        match = re.match(r"\A\s*<!--(.*?)-->", content, re.S)
         return match.group(1) if match else None
     if suffix in HASH_EXTENSIONS or Path(path).name in HASH_NAMES:
         lines = content.splitlines()
@@ -99,7 +99,7 @@ def leading_header(content: str, path: str) -> str | None:
                 header.append("")
             else:
                 break
-        return "\\n".join(header) if header else None
+        return "\n".join(header) if header else None
     return None
 
 
@@ -131,7 +131,7 @@ def heading_signature(content: str) -> list[tuple[int, str | None]]:
     result: list[tuple[int, str | None]] = []
     fence, marker, length = False, None, 0
     for line in content.splitlines():
-        match = re.match(r"^\\s{0,3}(`{3,}|~{3,})", line)
+        match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
         if match:
             token = match.group(1)
             if not fence:
@@ -141,9 +141,9 @@ def heading_signature(content: str) -> list[tuple[int, str | None]]:
             continue
         if fence:
             continue
-        match = re.match(r"^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$", line)
+        match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if match:
-            numbered = re.match(r"(\\d+)\\.", match.group(2))
+            numbered = re.match(r"(\d+)\.", match.group(2))
             result.append((len(match.group(1)), numbered.group(1) if numbered else None))
     return result
 
@@ -208,12 +208,12 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
         errors.append(f"{folder_name}/MANIFEST.txt: Source-Commit must be a full 40-character commit SHA")
     try:
         created = datetime.fromisoformat(values.get("Created-UTC", "").replace("Z", "+00:00"))
-        if created.tzinfo is None:
-            raise ValueError("timezone is required")
+        if created.tzinfo is None or created.utcoffset() != timezone.utc.utcoffset(created):
+            raise ValueError("UTC timezone is required")
     except ValueError:
         errors.append(f"{folder_name}/MANIFEST.txt: Created-UTC must be an ISO 8601 timestamp with timezone")
         created = None
-    date_match = re.fullmatch(r"snapshot-(\\d{4}-\\d{2}-\\d{2})", folder_name)
+    date_match = re.fullmatch(r"snapshot-(\d{4}-\d{2}-\d{2})", folder_name)
     if date_match:
         try:
             folder_date = date.fromisoformat(date_match.group(1))
@@ -221,7 +221,7 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
                 errors.append(f"{folder_name}: directory date must match Created-UTC")
         except ValueError:
             errors.append(f"{folder_name}: invalid snapshot date")
-    elif not re.fullmatch(r"v\\d+\\.\\d+\\.\\d+", folder_name):
+    elif not re.fullmatch(r"v\d+\.\d+\.\d+", folder_name):
         errors.append(f"{folder_name}: use snapshot-YYYY-MM-DD or vMAJOR.MINOR.PATCH")
     try:
         file_count = int(values.get("File-Count", ""))
@@ -236,7 +236,7 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
 
 
 def safe_member_name(name: str) -> bool:
-    if not name or name.startswith("/") or "\\\\" in name or "\\0" in name:
+    if not name or name.startswith("/") or "\\" in name or "\0" in name:
         return False
     if posixpath.normpath(name) != name:
         return False
@@ -292,7 +292,7 @@ def validate_archive_bytes(data: bytes, expected: dict[str, tuple[str, str]], fo
                 if member.issym():
                     target = member.linkname
                     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(raw_name), target))
-                    if not target or target.startswith("/") or "\\\\" in target or resolved == ".." or resolved.startswith("../"):
+                    if not target or target.startswith("/") or "\\" in target or resolved == ".." or resolved.startswith("../"):
                         errors.append(f"{folder_name}/source.tar.xz: unsafe symbolic link: {raw_name} -> {target}")
                         continue
                 files[raw_name] = member
@@ -341,7 +341,6 @@ def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROO
             errors.append(f"{folder_name}: unexpected files: {', '.join(extra)}")
         return errors
 
-    manifest = blob_text(files["MANIFEST.txt"], "", root) if False else None
     try:
         manifest = git_output(["show", files["MANIFEST.txt"]], root).decode("utf-8")
     except (RuntimeError, UnicodeDecodeError) as error:
@@ -387,7 +386,7 @@ def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROO
     except (RuntimeError, UnicodeDecodeError) as error:
         errors.append(f"{folder_name}/SHA256SUMS: cannot read checksum file: {error}")
         return errors
-    checksum_match = re.fullmatch(r"([0-9a-f]{64})  source\\.tar\\.xz\\n?", sums)
+    checksum_match = re.fullmatch(r"([0-9a-f]{64})  source\.tar\.xz\n?", sums)
     if not checksum_match:
         errors.append(f"{folder_name}/SHA256SUMS: expected exactly one SHA-256 entry for source.tar.xz")
         return errors
