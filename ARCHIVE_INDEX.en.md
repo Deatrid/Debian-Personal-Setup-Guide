@@ -20,7 +20,8 @@ This independent branch is reserved exclusively for immutable project snapshots 
 - Before publication, automated checks verify the checksum, safe paths, complete file inventory, file contents and modes, and the TAR/XZ stream without extracting files to disk.
 - Published snapshots are never modified or deleted. Corrections are published as new snapshots.
 - GitHub Actions verifies snapshot immutability, completeness of new snapshots, and licensing metadata for the archive branch itself.
-- Pull Request validation uses validators from the target branch; PR content is inspected as data and is not executed.
+- Pull Requests use the standard `pull_request` event with `contents: read`, no secrets, and credential persistence disabled.
+- Workflows and validators can be changed in the same Pull Request; therefore changes to `.github/workflows/**`, `scripts/**`, and `tests/**` require separate manual review by the maintainer.
 
 ## Naming
 

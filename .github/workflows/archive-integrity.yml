@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-# Validate archive changes using the trusted validator from the target branch.
+# Validate archive changes with read-only pull-request permissions.
 
 name: Archive snapshot integrity
 
@@ -8,7 +8,7 @@ on:
   push:
     branches:
       - archives
-  pull_request_target:
+  pull_request:
     branches:
       - archives
 
@@ -19,34 +19,27 @@ jobs:
   archive-integrity:
     name: Verify archive snapshot immutability
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out trusted archive validators
+      - name: Check out the revision to validate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
-          path: trusted
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch Pull Request commit without executing its code
-        if: github.event_name == 'pull_request_target'
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: git -C trusted fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
-
       - name: Fetch the main branch for source-commit verification
-        run: git -C trusted fetch --no-tags origin main:refs/remotes/origin/main
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
 
-      - name: Run trusted archive guard tests
-        run: python3 -m unittest discover --start-directory trusted/tests --verbose
+      - name: Run archive guard tests
+        run: python3 -m unittest discover --start-directory tests --verbose
 
       - name: Verify published snapshots are append-only
         env:
-          ARCHIVE_BASE: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.event.before }}
-          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
-        run: python3 trusted/scripts/check_archives.py "$ARCHIVE_BASE" "$ARCHIVE_HEAD"
+          ARCHIVE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_archives.py "$ARCHIVE_BASE" "$ARCHIVE_HEAD"
 
       - name: Verify archive branch licensing and snapshot completeness
         env:
-          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
-        run: python3 trusted/scripts/check_archive_compliance.py "$ARCHIVE_HEAD"
+          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_archive_compliance.py "$ARCHIVE_HEAD"
