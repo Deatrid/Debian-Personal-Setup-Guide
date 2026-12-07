@@ -4,6 +4,7 @@
 """Tests for SPDX header parsing, Git inventory, and file classification."""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import sys
 import tempfile
@@ -26,6 +27,14 @@ class HeaderTests(unittest.TestCase):
         self.assertIsNotNone(header)
         tags = check_docs.parse_tags(header or "", "a.md")
         self.assertEqual(tags["License-Identifier"], ["GPL-3.0-only"])
+
+    def test_css_requires_block_comment_header(self) -> None:
+        self.assertIsNone(check_docs.leading_header(
+            "// SPDX-FileCopyrightText: 2026 Deatrid\n"
+            "// SPDX-License-Identifier: GPL-3.0-only\n", "css"))
+        self.assertIsNotNone(check_docs.leading_header(
+            "/*\nSPDX-FileCopyrightText: 2026 Deatrid\n"
+            "SPDX-License-Identifier: GPL-3.0-only\n*/\n", "css"))
 
     def test_shebang_before_hash_header(self) -> None:
         text = "#!/usr/bin/env python3\n# SPDX-FileCopyrightText: 2026 Deatrid\n# SPDX-License-Identifier: GPL-3.0-only\nprint('ok')\n"
@@ -108,6 +117,39 @@ class InventoryTests(unittest.TestCase):
             errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "new.asset"])
             self.assertTrue(any("unsupported format" in e for e in errors))
 
+    def test_sidecar_symlink_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root)
+            (root / "item.bin").write_bytes(b"binary")
+            (root / "metadata.txt").write_text(
+                "SPDX-FileCopyrightText: 2026 Deatrid\n"
+                "SPDX-License-Identifier: GPL-3.0-only\n", encoding="utf-8")
+            (root / "item.bin.license").symlink_to(root / "metadata.txt")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "item.bin", "item.bin.license"])
+            self.assertTrue(any("sidecar must be a regular, non-symlink file" in e for e in errors))
+
+    def test_policy_version_rejects_boolean(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root)
+            policy = root / "SPDX_POLICY.toml"
+            policy.write_text(policy.read_text(encoding="utf-8").replace("version = 1", "version = true"), encoding="utf-8")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml"])
+            self.assertTrue(any("version must be the integer 1" in e for e in errors))
+
+    def test_policy_cannot_register_sidecar(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root,
+                '[files."item.bin.license"]\nclassification = "third-party"\n'
+                'reason = "fixture"\nsource = "https://example.org/item"\n'
+                'license = "MIT"\ncopyright = ["2024 Example Author"]\n')
+            (root / "item.bin.license").write_text(
+                "SPDX-FileCopyrightText: 2024 Example Author\nSPDX-License-Identifier: MIT\n", encoding="utf-8")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "item.bin.license"])
+            self.assertTrue(any("sidecar metadata files must not have registry entries" in e for e in errors))
+
     def test_orphan_sidecar_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -131,6 +173,41 @@ class InventoryTests(unittest.TestCase):
                 "SPDX-FileCopyrightText: 2024 Example Author\nSPDX-License-Identifier: MIT\n", encoding="utf-8")
             errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "vendor/item.bin", "vendor/item.bin.license"])
             self.assertEqual(errors, [])
+
+
+class LicenseTests(unittest.TestCase):
+    def setUp(self) -> None:
+        check_docs.ERRORS.clear()
+
+    def test_license_requires_exact_sha256(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            license_path = root / "LICENSE"
+            original = (
+                b"GNU GENERAL PUBLIC LICENSE\n"
+                b"Version 3, 29 June 2007\n"
+                b"END OF TERMS AND CONDITIONS\n"
+                b"How to Apply These Terms to Your New Programs\n"
+            )
+            license_path.write_bytes(original)
+            expected_hash = hashlib.sha256(original).hexdigest()
+            with mock.patch.object(check_docs, "ROOT", root):
+                with mock.patch.object(check_docs, "LICENSE_SHA256", expected_hash):
+                    check_docs.check_license_text()
+                    self.assertEqual(check_docs.ERRORS, [])
+                    license_path.write_bytes(original + b"modified")
+                    check_docs.check_license_text()
+                    self.assertTrue(any("SHA-256 mismatch" in e for e in check_docs.ERRORS))
+
+    def test_license_symlink_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "original.txt"
+            target.write_text("GNU GENERAL PUBLIC LICENSE", encoding="utf-8")
+            (root / "LICENSE").symlink_to(target)
+            with mock.patch.object(check_docs, "ROOT", root):
+                check_docs.check_license_text()
+            self.assertTrue(any("regular, non-symlink file" in e for e in check_docs.ERRORS))
 
 
 if __name__ == "__main__":
