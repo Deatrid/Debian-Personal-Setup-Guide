@@ -39,7 +39,6 @@ Each snapshot is stored in its own directory under `snapshots/` and contains thr
 ## Detailed documentation
 
 - [Archive index — rules, manifest format, and snapshot layout](ARCHIVE_INDEX.en.md)
-- [Индекс архивов — русская версия](ARCHIVE_INDEX.ru.md)
 
 ## Backup limitation
 
