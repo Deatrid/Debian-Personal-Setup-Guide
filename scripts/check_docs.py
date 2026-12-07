@@ -249,7 +249,7 @@ def check_spdx(paths: list[str], root: Path | None = None) -> None:
             if path in sidecars:
                 fail(f"{path}: license-text exception must not have a sidecar")
             continue
-        source = ROOT / path
+        source = root / path
         if not source.is_file() or source.is_symlink():
             fail(f"{path}: not a regular file")
             continue
