@@ -1,28 +1,37 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-"""Run lightweight consistency checks for the project's documentation."""
-
+"""Validate repository documentation and per-file SPDX metadata."""
 from __future__ import annotations
 
+import hashlib
 import re
+import subprocess
 import sys
+import tomllib
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_FILES = (
-    "LICENSE",
-    "README.md",
-    "README.ru.md",
-    "README.en.md",
-    "PROJECT_PRINCIPLES.ru.md",
-    "PROJECT_PRINCIPLES.en.md",
+POLICY = "SPDX_POLICY.toml"
+PROJECT_LICENSE = "GPL-3.0-only"
+LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+REQUIRED = {
+    "LICENSE", "README.md", "README.ru.md", "README.en.md",
+    "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md", POLICY,
+}
+PAIRS = (
+    ("README.ru.md", "README.en.md"),
+    ("PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md"),
+    ("SPDX_POLICY.ru.md", "SPDX_POLICY.en.md"),
 )
-SPDX_LINES = (
-    "SPDX-FileCopyrightText: 2026 Deatrid",
-    "SPDX-License-Identifier: GPL-3.0-only",
-)
+HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
+HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
+C_EXT = {".c", ".cc", ".cpp", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
+CSS_EXT = {".css"}
+HASH_NAMES = {".editorconfig", ".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
+TAG_RE = re.compile(r"SPDX-([A-Za-z][A-Za-z0-9-]*):\s*(\S(?:.*\S)?)")
+ALLOWED_TAGS = {"FileCopyrightText", "License-Identifier", "FileContributor", "FileComment", "FileNotice"}
 ERRORS: list[str] = []
 
 
@@ -30,157 +39,356 @@ def fail(message: str) -> None:
     ERRORS.append(message)
 
 
-def read_text(relative_path: str) -> str | None:
-    path = ROOT / relative_path
-    if not path.is_file():
-        fail(f"Required file is missing: {relative_path}")
-        return None
+def read(path: str) -> str | None:
     try:
-        return path.read_text(encoding="utf-8")
+        return (ROOT / path).read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        fail(f"File is not valid UTF-8: {relative_path}")
-        return None
+        fail(f"{path}: not UTF-8 text; use a matching .license sidecar")
+    except OSError as error:
+        fail(f"{path}: cannot read file: {error}")
+    return None
+
+
+def inventory() -> list[str]:
+    cmd = ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
+    try:
+        result = subprocess.run(cmd, check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(f"cannot inventory Git files: {error}") from error
+    return sorted({part.decode(sys.getfilesystemencoding(), "surrogateescape")
+                   for part in result.stdout.split(b"\0") if part})
+
+
+def style(path: str) -> str | None:
+    item = Path(path)
+    if item.name in HASH_NAMES or item.suffix.lower() in HASH_EXT:
+        return "hash"
+    if item.suffix.lower() in HTML_EXT:
+        return "html"
+    if item.suffix.lower() in CSS_EXT:
+        return "css"
+    if item.suffix.lower() in C_EXT:
+        return "c"
+    return None
+
+
+def leading_header(content: str, kind: str) -> str | None:
+    content = content.removeprefix("\ufeff")
+    if kind == "html":
+        match = re.match(r"\A\s*<!--(.*?)-->", content, re.S)
+        return match.group(1) if match else None
+    if kind in {"c", "css"}:
+        match = re.match(r"\A\s*/\*(.*?)\*/", content, re.S)
+        if match:
+            return match.group(1)
+        if kind == "css":
+            return None
+        start = []
+        for line in content.splitlines():
+            value = line.lstrip()
+            if value.startswith("//"):
+                start.append(value[2:].lstrip())
+            elif start and not value:
+                start.append("")
+            else:
+                break
+        return "\n".join(start) if start else None
+    if kind == "hash":
+        lines, start, index = content.splitlines(), [], 0
+        if lines and lines[0].startswith("#!"):
+            index = 1
+        for line in lines[index:]:
+            value = line.lstrip()
+            if value.startswith("#"):
+                start.append(value[1:].lstrip())
+            elif start and not value:
+                start.append("")
+            else:
+                break
+        return "\n".join(start) if start else None
+    return None
+
+
+def parse_tags(header: str, path: str) -> dict[str, list[str]]:
+    tags: dict[str, list[str]] = {}
+    for raw in header.splitlines():
+        line = raw.strip().removeprefix("*").strip()
+        if "SPDX-" not in line:
+            continue
+        match = TAG_RE.fullmatch(line)
+        if not match:
+            fail(f"{path}: malformed SPDX tag: {line}")
+            continue
+        name, value = match.groups()
+        if name not in ALLOWED_TAGS:
+            fail(f"{path}: unsupported SPDX tag SPDX-{name}")
+            continue
+        tags.setdefault(name, []).append(value)
+    if not tags.get("FileCopyrightText"):
+        fail(f"{path}: missing SPDX-FileCopyrightText")
+    if len(tags.get("License-Identifier", [])) != 1:
+        fail(f"{path}: exactly one SPDX-License-Identifier is required")
+    return tags
+
+
+def validate_expression(expression: str, path: str) -> None:
+    try:
+        from license_expression import get_spdx_licensing
+        get_spdx_licensing().parse(expression, validate=True, strict=True)
+    except ImportError:
+        fail(f"{path}: install pinned SPDX parser dependencies from requirements-doc-checks.txt")
+    except Exception as error:
+        fail(f"{path}: invalid SPDX License Expression {expression!r}: {error}")
+
+
+def check_tags(tags: dict[str, list[str]], path: str, third_party: dict | None = None) -> None:
+    licenses = tags.get("License-Identifier", [])
+    if len(licenses) != 1:
+        return
+    expression = licenses[0]
+    expected = third_party["license"] if third_party else PROJECT_LICENSE
+    if expression != expected:
+        fail(f"{path}: expected SPDX license {expected!r}, found {expression!r}")
+    validate_expression(expression, path)
+    if third_party and sorted(tags.get("FileCopyrightText", [])) != sorted(third_party["copyright"]):
+        fail(f"{path}: SPDX-FileCopyrightText does not match registered third-party notices")
+
+
+def load_policy(paths: set[str]) -> dict[str, dict]:
+    raw = read(POLICY)
+    if raw is None:
+        return {}
+    try:
+        data = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError as error:
+        fail(f"{POLICY}: invalid TOML: {error}")
+        return {}
+    if set(data) - {"version", "project_license", "files"}:
+        fail(f"{POLICY}: unsupported root keys")
+    version = data.get("version")
+    if type(version) is not int or version != 1:
+        fail(f"{POLICY}: version must be the integer 1")
+    if data.get("project_license") != PROJECT_LICENSE:
+        fail(f"{POLICY}: project_license must be exactly {PROJECT_LICENSE}")
+    entries = data.get("files", {})
+    if not isinstance(entries, dict):
+        fail(f"{POLICY}: files must be a TOML table")
+        return {}
+    result: dict[str, dict] = {}
+    for path, entry in entries.items():
+        item = Path(path)
+        if item.is_absolute() or ".." in item.parts or item.as_posix() != path or "\\" in path:
+            fail(f"{POLICY}: non-normalized path: {path}")
+            continue
+        if path.endswith(".license"):
+            fail(f"{POLICY}: sidecar metadata files must not have registry entries: {path}")
+            continue
+        if path not in paths or not isinstance(entry, dict):
+            fail(f"{POLICY}: registered path missing from inventory or invalid entry: {path}")
+            continue
+        kind, reason = entry.get("classification"), entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            fail(f"{POLICY}: {path} requires a reason")
+            continue
+        if kind == "license-text":
+            if path != "LICENSE" or set(entry) != {"classification", "reason"}:
+                fail(f"{POLICY}: only root LICENSE may use license-text classification")
+                continue
+            result[path] = entry
+            continue
+        if kind != "third-party" or set(entry) != {"classification", "reason", "source", "license", "copyright"}:
+            fail(f"{POLICY}: invalid third-party entry for {path}")
+            continue
+        source = urlparse(entry["source"]) if isinstance(entry["source"], str) else None
+        notices = entry["copyright"]
+        if not source or source.scheme != "https" or not source.netloc:
+            fail(f"{POLICY}: {path} requires an HTTPS source")
+            continue
+        if not isinstance(entry["license"], str) or not entry["license"].strip():
+            fail(f"{POLICY}: {path} requires a license expression")
+            continue
+        if not isinstance(notices, list) or not notices or any(not isinstance(n, str) or not n.strip() for n in notices):
+            fail(f"{POLICY}: {path} requires non-empty copyright notices")
+            continue
+        validate_expression(entry["license"], f"{POLICY}:{path}")
+        result[path] = entry
+    if result.get("LICENSE", {}).get("classification") != "license-text":
+        fail(f"{POLICY}: root LICENSE requires an explicit license-text entry")
+    return result
+
+
+def check_spdx(paths: list[str]) -> None:
+    known = set(paths)
+    policy = load_policy(known)
+    sidecars: dict[str, str] = {}
+    for path in paths:
+        if not path.endswith(".license"):
+            continue
+        target = path[:-8]
+        if target.endswith(".license"):
+            fail(f"{path}: nested .license sidecars are not supported")
+        elif not target or target not in known:
+            fail(f"{path}: orphan .license sidecar")
+        else:
+            sidecars[target] = path
+
+    for path in paths:
+        if path.endswith(".license"):
+            continue
+        entry = policy.get(path)
+        classification = entry.get("classification", "project") if entry else "project"
+        if classification == "license-text":
+            source = ROOT / path
+            if not source.is_file() or source.is_symlink():
+                fail(f"{path}: license-text exception must be a regular, non-symlink file")
+                continue
+            if path in sidecars:
+                fail(f"{path}: license-text exception must not have a sidecar")
+            continue
+        source = ROOT / path
+        if not source.is_file() or source.is_symlink():
+            fail(f"{path}: not a regular file")
+            continue
+        sidecar = sidecars.get(path)
+        kind = style(path)
+        tags = None
+        if kind:
+            try:
+                content = source.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                content = None
+            if content is not None:
+                header = leading_header(content, kind)
+                if header is not None:
+                    if sidecar:
+                        fail(f"{path}: both inline metadata and sidecar are present")
+                    else:
+                        tags = parse_tags(header, path)
+        if tags is None:
+            if not sidecar:
+                message = f"unsupported format; add {path}.license" if kind is None else "missing leading SPDX header or sidecar"
+                fail(f"{path}: {message}")
+                continue
+            sidecar_source = ROOT / sidecar
+            if not sidecar_source.is_file() or sidecar_source.is_symlink():
+                fail(f"{sidecar}: sidecar must be a regular, non-symlink file")
+                continue
+            metadata = read(sidecar)
+            if metadata is None:
+                continue
+            tags = parse_tags(metadata, sidecar)
+            metadata_path = sidecar
+        else:
+            metadata_path = path
+        if classification == "third-party":
+            if not entry or not entry.get("source"):
+                fail(f"{path}: incomplete third-party registry entry")
+                continue
+            check_tags(tags, metadata_path, entry)
+        else:
+            check_tags(tags, metadata_path)
 
 
 def heading_signature(content: str) -> list[tuple[int, str | None]]:
-    signature: list[tuple[int, str | None]] = []
-    in_fence = False
-
+    result, fence, marker, length = [], False, None, 0
     for line in content.splitlines():
-        if re.match(r"^\s{0,3}(`{3,}|~{3,})", line):
-            in_fence = not in_fence
+        match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        if match:
+            token = match.group(1)
+            if not fence:
+                fence, marker, length = True, token[0], len(token)
+            elif token[0] == marker and len(token) >= length:
+                fence = False
             continue
-        if in_fence:
+        if fence:
             continue
-
         match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if not match:
+        if match:
+            number = re.match(r"(\d+)\.", match.group(2))
+            result.append((len(match.group(1)), number.group(1) if number else None))
+    return result
+
+
+def check_markdown(paths: list[str]) -> None:
+    for path in paths:
+        if Path(path).suffix.lower() != ".md":
             continue
+        content = read(path)
+        if content is None:
+            continue
+        fence, marker, length = False, None, 0
+        for index, line in enumerate(content.splitlines()):
+            match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+            if match:
+                token = match.group(1)
+                if not fence:
+                    fence, marker, length = True, token[0], len(token)
+                elif token[0] == marker and len(token) >= length:
+                    fence = False
+                continue
+            if fence or not re.match(r"^\s{0,3}#{1,6}\s+", line):
+                continue
+            lines = content.splitlines()
+            if index and lines[index - 1].strip():
+                fail(f"{path}:{index + 1}: blank line required before Markdown heading")
+        for target in re.findall(r"(?<!!)\[[^\]]+\]\(([^)]+)\)", content):
+            target = target.strip().strip("<>")
+            if not target or target.startswith(("#", "https://", "http://", "mailto:")):
+                continue
+            fragment = unquote(target.split("#", 1)[0].split("?", 1)[0])
+            if fragment and not ((ROOT / path).parent / fragment).is_file():
+                fail(f"{path}: local link target does not exist: {target}")
+    for ru, en in PAIRS:
+        left, right = read(ru), read(en)
+        if left is not None and right is not None and heading_signature(left) != heading_signature(right):
+            fail(f"{ru} and {en}: heading structure does not match")
 
-        heading_text = match.group(2)
-        number_match = re.match(r"(\d+)\.", heading_text)
-        number = number_match.group(1) if number_match else None
-        signature.append((len(match.group(1)), number))
 
-    return signature
-
-
-def check_spdx(relative_path: str) -> None:
-    content = read_text(relative_path)
-    if content is None:
+def check_license_text() -> None:
+    path = ROOT / "LICENSE"
+    if not path.is_file() or path.is_symlink():
+        fail("LICENSE: must be a regular, non-symlink file")
         return
-    header = "\n".join(content.splitlines()[:8])
-    for required_line in SPDX_LINES:
-        if required_line not in header:
-            fail(f"{relative_path}: missing SPDX header line: {required_line}")
-
-
-def check_heading_spacing(relative_path: str, content: str) -> None:
-    in_fence = False
-    lines = content.splitlines()
-
-    for index, line in enumerate(lines):
-        if re.match(r"^\s{0,3}(`{3,}|~{3,})", line):
-            in_fence = not in_fence
-            continue
-        if in_fence or not re.match(r"^\s{0,3}#{1,6}\s+", line):
-            continue
-        if index > 0 and lines[index - 1].strip():
-            fail(
-                f"{relative_path}:{index + 1}: "
-                "a blank line is required before a Markdown heading"
-            )
-
-
-def check_local_links(relative_path: str, content: str) -> None:
-    link_pattern = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
-
-    for target in link_pattern.findall(content):
-        target = target.strip().strip("<>")
-        if not target or target.startswith(("#", "https://", "http://", "mailto:")):
-            continue
-
-        path_part = unquote(target.split("#", 1)[0].split("?", 1)[0])
-        if not path_part:
-            continue
-
-        resolved = (ROOT / relative_path).parent / path_part
-        if not resolved.is_file():
-            fail(f"{relative_path}: local link target does not exist: {target}")
-
-
-def check_pair(russian_path: str, english_path: str) -> None:
-    russian = read_text(russian_path)
-    english = read_text(english_path)
-    if russian is None or english is None:
+    try:
+        content = path.read_bytes()
+    except OSError as error:
+        fail(f"LICENSE: cannot read file: {error}")
         return
-
-    if heading_signature(russian) != heading_signature(english):
-        fail(
-            f"{russian_path} and {english_path}: "
-            "heading levels or numbered sections do not match"
-        )
+    digest = hashlib.sha256(content).hexdigest()
+    if digest != LICENSE_SHA256:
+        fail(f"LICENSE: SHA-256 mismatch; expected {LICENSE_SHA256}, found {digest}")
+        return
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        fail("LICENSE: expected UTF-8 text")
+        return
+    for marker in ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Programs"):
+        if marker not in text:
+            fail(f"LICENSE: missing expected GPL v3 marker: {marker}")
 
 
 def main() -> int:
-    contents: dict[str, str] = {}
-
-    for relative_path in REQUIRED_FILES:
-        content = read_text(relative_path)
-        if content is not None:
-            contents[relative_path] = content
-
-    for relative_path in (
-        "README.md",
-        "README.ru.md",
-        "README.en.md",
-        "PROJECT_PRINCIPLES.ru.md",
-        "PROJECT_PRINCIPLES.en.md",
-    ):
-        check_spdx(relative_path)
-
-    for relative_path in (
-        "scripts/check_docs.py",
-        ".github/workflows/docs-checks.yml",
-    ):
-        check_spdx(relative_path)
-
-    for relative_path in ROOT.rglob("*.md"):
-        if ".git" in relative_path.parts:
-            continue
-        rel = relative_path.relative_to(ROOT).as_posix()
-        content = contents.get(rel)
-        if content is None:
-            try:
-                content = relative_path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                fail(f"File is not valid UTF-8: {rel}")
-                continue
-        check_heading_spacing(rel, content)
-        check_local_links(rel, content)
-
-    check_pair("README.ru.md", "README.en.md")
-    check_pair("PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md")
-
-    license_text = contents.get("LICENSE", "")
-    for marker in (
-        "GNU GENERAL PUBLIC LICENSE",
-        "Version 3, 29 June 2007",
-        "END OF TERMS AND CONDITIONS",
-        "How to Apply These Terms to Your New Programs",
-    ):
-        if marker not in license_text:
-            fail(f"LICENSE: expected GNU GPL v3 marker is missing: {marker}")
-
+    if sys.version_info < (3, 11):
+        print("Documentation checks require Python 3.11 or newer.", file=sys.stderr)
+        return 2
+    try:
+        paths = inventory()
+    except RuntimeError as error:
+        print(f"Documentation checks failed: {error}", file=sys.stderr)
+        return 2
+    for path in sorted(REQUIRED - set(paths)):
+        fail(f"required file missing from Git inventory: {path}")
+    check_spdx(paths)
+    check_markdown(paths)
+    check_license_text()
     if ERRORS:
         print("Documentation checks failed:")
         for error in ERRORS:
             print(f" - {error}")
         return 1
-
-    print("Documentation checks passed.")
-    print(f"Validated {len(REQUIRED_FILES)} required files, bilingual pairs, SPDX headers,")
-    print("Markdown heading spacing, local links, and GNU GPL v3 markers.")
+    print(f"Documentation and SPDX checks passed for {len(paths)} Git files.")
+    print("Root LICENSE matches the pinned SHA-256 digest.")
     return 0
 
 

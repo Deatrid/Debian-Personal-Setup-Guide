@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
+# Validate main and SPDX hardening changes; keep archives out of this workflow.
 
 name: Documentation checks
 
@@ -7,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - 'spdx-*'
   pull_request:
     branches:
       - main
@@ -25,5 +27,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run documentation checks
+      - name: Install pinned SPDX validation dependencies
+        run: >-
+          python3 -m pip install --require-hashes --only-binary=:all: -r requirements-doc-checks.txt
+
+      - name: Run automated tests
+        run: python3 -m unittest discover --start-directory tests --verbose
+
+      - name: Validate documentation and SPDX metadata
         run: python3 scripts/check_docs.py

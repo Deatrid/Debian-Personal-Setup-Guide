@@ -29,6 +29,8 @@ The repository is establishing the project's foundations and defining the intend
 
 - [Основные принципы проекта — Russian](PROJECT_PRINCIPLES.ru.md)
 - [Project Principles](PROJECT_PRINCIPLES.en.md)
+- [Политика маркировки SPDX — Russian](SPDX_POLICY.ru.md)
+- [SPDX Marking Policy](SPDX_POLICY.en.md)
 - [GNU GPL v3 license text](LICENSE)
 
 ## License
