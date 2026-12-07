@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-# Validate main and the active SPDX hardening branch; keep archives out of CI.
+# Validate main and SPDX hardening changes; keep archives out of this workflow.
 
 name: Documentation checks
 
@@ -28,7 +28,8 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned SPDX validation dependencies
-        run: python3 -m pip install --require-hashes --only-binary=:all: -r requirements-doc-checks.txt
+        run: >-
+          python3 -m pip install --require-hashes --only-binary=:all: -r requirements-doc-checks.txt
 
       - name: Run automated tests
         run: python3 -m unittest discover --start-directory tests --verbose
