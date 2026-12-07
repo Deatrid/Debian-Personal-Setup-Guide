@@ -27,6 +27,19 @@ SPDX-License-Identifier: GPL-3.0-only
 
 До появления первого официального релиза используется имя вида `snapshot-YYYY-MM-DD`. Дата каталога должна совпадать с датой `Created-UTC` в манифесте. Для последующих выпусков используется номер версии вида `vMAJOR.MINOR.PATCH`.
 
+## Опубликованные снимки
+
+Первый снимок основной ветви опубликован:
+
+- Каталог: [`snapshots/snapshot-2026-12-07/`](snapshots/snapshot-2026-12-07/)
+- `Source-Ref`: `refs/heads/main`
+- `Source-Commit`: `c144b701d1aa0fbb463fbdf15d63733b25355e58`
+- `Created-UTC`: `2026-12-07T13:17:03Z`
+- `File-Count`: `18`
+- SHA-256 файла `source.tar.xz`: `1ab0622fca218a9d450491ab426dd8bf9ad4e3f21eff43c75357ffc652418cf7`
+
+Снимок содержит Git-отслеживаемое дерево указанного исходного коммита. Последующие снимки добавляются в отдельные каталоги; содержимое уже опубликованного каталога не изменяется.
+
 ## Формат манифеста
 
 `MANIFEST.txt` использует по одной записи `Ключ: значение` в строке:
@@ -39,16 +52,16 @@ SPDX-License-Identifier: GPL-3.0-only
 - `Archive` — `source.tar.xz`
 - `File-Count` — количество Git-файлов исходного коммита
 
-Пример:
+Пример структуры манифеста:
 
 ```text
-Snapshot: snapshot-2026-12-07
+Snapshot: snapshot-YYYY-MM-DD
 Source-Repository: Deatrid/Debian-Personal-Setup-Guide
 Source-Ref: refs/heads/main
-Source-Commit: <полный SHA коммита>
-Created-UTC: 2026-12-07T12:00:00Z
+Source-Commit: <полный 40-символьный SHA коммита>
+Created-UTC: YYYY-MM-DDTHH:MM:SSZ
 Archive: source.tar.xz
-File-Count: 16
+File-Count: <количество Git-файлов>
 ```
 
 ## Структура снимка
@@ -69,4 +82,4 @@ snapshots/
 
 ## Текущее состояние
 
-Ветка и индекс архивов инициализированы. Архивных снимков пока нет. Проверка append-only и проверка комплектности снимков выполняются через GitHub Actions.
+Ветка `archives` содержит первый опубликованный снимок `main`. Проверки append-only, комплектности снимков, соответствия содержимого исходному Git-дереву и лицензионных метаданных выполняются через GitHub Actions.
