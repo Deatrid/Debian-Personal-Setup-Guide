@@ -59,6 +59,7 @@ Each project document that is intended to be available in both languages must be
 - Content changes must be reflected in both editions as part of the same project change, preferably in the same pull request.
 - A document is not considered fully published if either required language edition is missing, outdated, or contains unverified discrepancies.
 - Any temporary translation gap must be clearly disclosed. An incomplete localization must not be presented as current documentation.
+
 ## 4. Authorship, copyright ownership, and attribution
 
 Project materials must clearly identify authorship, the relevant copyright holder, and the applicable license.
