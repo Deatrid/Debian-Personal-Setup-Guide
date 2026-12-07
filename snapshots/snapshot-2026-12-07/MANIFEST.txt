@@ -1,0 +1,7 @@
+Snapshot: snapshot-2026-12-07
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/main
+Source-Commit: c144b701d1aa0fbb463fbdf15d63733b25355e58
+Created-UTC: 2026-12-07T13:17:03Z
+Archive: source.tar.xz
+File-Count: 18
