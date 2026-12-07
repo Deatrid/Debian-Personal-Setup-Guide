@@ -4,6 +4,7 @@
 """Validate repository documentation and per-file SPDX metadata."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import re
 import subprocess
@@ -39,9 +40,10 @@ def fail(message: str) -> None:
     ERRORS.append(message)
 
 
-def read(path: str) -> str | None:
+def read(path: str, root: Path | None = None) -> str | None:
+    root = ROOT if root is None else root
     try:
-        return (ROOT / path).read_text(encoding="utf-8")
+        return (root / path).read_text(encoding="utf-8")
     except UnicodeDecodeError:
         fail(f"{path}: not UTF-8 text; use a matching .license sidecar")
     except OSError as error:
@@ -49,8 +51,9 @@ def read(path: str) -> str | None:
     return None
 
 
-def inventory() -> list[str]:
-    cmd = ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
+def inventory(root: Path | None = None) -> list[str]:
+    root = ROOT if root is None else root
+    cmd = ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
     try:
         result = subprocess.run(cmd, check=True, capture_output=True)
     except (OSError, subprocess.CalledProcessError) as error:
@@ -154,8 +157,8 @@ def check_tags(tags: dict[str, list[str]], path: str, third_party: dict | None =
         fail(f"{path}: SPDX-FileCopyrightText does not match registered third-party notices")
 
 
-def load_policy(paths: set[str]) -> dict[str, dict]:
-    raw = read(POLICY)
+def load_policy(paths: set[str], root: Path | None = None) -> dict[str, dict]:
+    raw = read(POLICY, root)
     if raw is None:
         return {}
     try:
@@ -217,9 +220,10 @@ def load_policy(paths: set[str]) -> dict[str, dict]:
     return result
 
 
-def check_spdx(paths: list[str]) -> None:
+def check_spdx(paths: list[str], root: Path | None = None) -> None:
+    root = ROOT if root is None else root
     known = set(paths)
-    policy = load_policy(known)
+    policy = load_policy(known, root)
     sidecars: dict[str, str] = {}
     for path in paths:
         if not path.endswith(".license"):
@@ -238,7 +242,7 @@ def check_spdx(paths: list[str]) -> None:
         entry = policy.get(path)
         classification = entry.get("classification", "project") if entry else "project"
         if classification == "license-text":
-            source = ROOT / path
+            source = root / path
             if not source.is_file() or source.is_symlink():
                 fail(f"{path}: license-text exception must be a regular, non-symlink file")
                 continue
@@ -269,11 +273,11 @@ def check_spdx(paths: list[str]) -> None:
                 message = f"unsupported format; add {path}.license" if kind is None else "missing leading SPDX header or sidecar"
                 fail(f"{path}: {message}")
                 continue
-            sidecar_source = ROOT / sidecar
+            sidecar_source = root / sidecar
             if not sidecar_source.is_file() or sidecar_source.is_symlink():
                 fail(f"{sidecar}: sidecar must be a regular, non-symlink file")
                 continue
-            metadata = read(sidecar)
+            metadata = read(sidecar, root)
             if metadata is None:
                 continue
             tags = parse_tags(metadata, sidecar)
@@ -309,11 +313,12 @@ def heading_signature(content: str) -> list[tuple[int, str | None]]:
     return result
 
 
-def check_markdown(paths: list[str]) -> None:
+def check_markdown(paths: list[str], root: Path | None = None) -> None:
+    root = ROOT if root is None else root
     for path in paths:
         if Path(path).suffix.lower() != ".md":
             continue
-        content = read(path)
+        content = read(path, root)
         if content is None:
             continue
         fence, marker, length = False, None, 0
@@ -336,16 +341,17 @@ def check_markdown(paths: list[str]) -> None:
             if not target or target.startswith(("#", "https://", "http://", "mailto:")):
                 continue
             fragment = unquote(target.split("#", 1)[0].split("?", 1)[0])
-            if fragment and not ((ROOT / path).parent / fragment).is_file():
+            if fragment and not ((root / path).parent / fragment).is_file():
                 fail(f"{path}: local link target does not exist: {target}")
     for ru, en in PAIRS:
-        left, right = read(ru), read(en)
+        left, right = read(ru, root), read(en, root)
         if left is not None and right is not None and heading_signature(left) != heading_signature(right):
             fail(f"{ru} and {en}: heading structure does not match")
 
 
-def check_license_text() -> None:
-    path = ROOT / "LICENSE"
+def check_license_text(root: Path | None = None) -> None:
+    root = ROOT if root is None else root
+    path = root / "LICENSE"
     if not path.is_file() or path.is_symlink():
         fail("LICENSE: must be a regular, non-symlink file")
         return
@@ -369,19 +375,27 @@ def check_license_text() -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate project documentation and SPDX metadata.")
+    parser.add_argument("--root", type=Path, default=ROOT,
+                        help="repository tree to validate (defaults to the validator's own checkout)")
+    args = parser.parse_args()
+    root = args.root.resolve()
+    if not root.is_dir():
+        print(f"Documentation checks failed: repository path does not exist: {root}", file=sys.stderr)
+        return 2
     if sys.version_info < (3, 11):
         print("Documentation checks require Python 3.11 or newer.", file=sys.stderr)
         return 2
     try:
-        paths = inventory()
+        paths = inventory(root)
     except RuntimeError as error:
         print(f"Documentation checks failed: {error}", file=sys.stderr)
         return 2
     for path in sorted(REQUIRED - set(paths)):
         fail(f"required file missing from Git inventory: {path}")
-    check_spdx(paths)
-    check_markdown(paths)
-    check_license_text()
+    check_spdx(paths, root)
+    check_markdown(paths, root)
+    check_license_text(root)
     if ERRORS:
         print("Documentation checks failed:")
         for error in ERRORS:
