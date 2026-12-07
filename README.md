@@ -39,7 +39,6 @@ SPDX-License-Identifier: GPL-3.0-only
 ## Подробная документация
 
 - [Индекс архивов — правила, формат манифеста и структура снимков](ARCHIVE_INDEX.ru.md)
-- [Archive index — English](ARCHIVE_INDEX.en.md)
 
 ## Ограничение резервирования
 
