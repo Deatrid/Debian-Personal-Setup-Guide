@@ -29,6 +29,8 @@ Debian Personal Setup Guide — персональный проект по по�
 
 - [Основные принципы проекта](PROJECT_PRINCIPLES.ru.md)
 - [Project Principles — English](PROJECT_PRINCIPLES.en.md)
+- [Политика маркировки SPDX](SPDX_POLICY.ru.md)
+- [SPDX Marking Policy — English](SPDX_POLICY.en.md)
 - [Текст лицензии GNU GPL v3](LICENSE)
 
 ## Лицензия

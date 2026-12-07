@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Deatrid
+# SPDX-License-Identifier: GPL-3.0-only
+"""Tests for SPDX header parsing, Git inventory, and file classification."""
+from __future__ import annotations
+
+import importlib.util
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import check_docs  # noqa: E402
+
+
+class HeaderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        check_docs.ERRORS.clear()
+
+    def test_html_header_and_tags(self) -> None:
+        text = "<!--\nSPDX-FileCopyrightText: 2026 Deatrid\nSPDX-License-Identifier: GPL-3.0-only\n-->\n"
+        header = check_docs.leading_header(text, "html")
+        self.assertIsNotNone(header)
+        tags = check_docs.parse_tags(header or "", "a.md")
+        self.assertEqual(tags["License-Identifier"], ["GPL-3.0-only"])
+
+    def test_shebang_before_hash_header(self) -> None:
+        text = "#!/usr/bin/env python3\n# SPDX-FileCopyrightText: 2026 Deatrid\n# SPDX-License-Identifier: GPL-3.0-only\nprint('ok')\n"
+        header = check_docs.leading_header(text, "hash")
+        self.assertIsNotNone(header)
+        self.assertEqual(check_docs.parse_tags(header or "", "a.py")["License-Identifier"], ["GPL-3.0-only"])
+
+    def test_header_after_code_is_not_accepted(self) -> None:
+        self.assertIsNone(check_docs.leading_header("print('x')\n# SPDX-License-Identifier: MIT\n", "hash"))
+
+    def test_missing_and_duplicate_required_tags_fail(self) -> None:
+        check_docs.parse_tags("SPDX-License-Identifier: GPL-3.0-only", "a.md")
+        self.assertTrue(any("missing SPDX-FileCopyrightText" in e for e in check_docs.ERRORS))
+        check_docs.ERRORS.clear()
+        check_docs.parse_tags(
+            "SPDX-FileCopyrightText: 2026 Deatrid\n"
+            "SPDX-License-Identifier: GPL-3.0-only\n"
+            "SPDX-License-Identifier: MIT", "a.md")
+        self.assertTrue(any("exactly one SPDX-License-Identifier" in e for e in check_docs.ERRORS))
+
+    def test_unknown_spdx_tag_fails(self) -> None:
+        check_docs.parse_tags(
+            "SPDX-FileCopyrightText: 2026 Deatrid\n"
+            "SPDX-License-Identifier: GPL-3.0-only\n"
+            "SPDX-Unknown: value", "a.md")
+        self.assertTrue(any("unsupported SPDX tag" in e for e in check_docs.ERRORS))
+
+    def test_project_license_is_exact(self) -> None:
+        check_docs.check_tags({"FileCopyrightText": ["2026 Deatrid"],
+                               "License-Identifier": ["GPL-3.0-or-later"]}, "a.md")
+        self.assertTrue(any("expected SPDX license 'GPL-3.0-only'" in e for e in check_docs.ERRORS))
+
+    @unittest.skipUnless(importlib.util.find_spec("license_expression"), "pinned SPDX parser is not installed")
+    def test_spdx_expression_parser_rejects_unknown_identifier(self) -> None:
+        check_docs.ERRORS.clear()
+        check_docs.validate_expression("Not-A-Real-License", "a.md")
+        self.assertTrue(any("invalid SPDX License Expression" in e for e in check_docs.ERRORS))
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        check_docs.ERRORS.clear()
+
+    def make_root(self, root: Path, extra: str = "") -> None:
+        (root / "LICENSE").write_text("GNU GENERAL PUBLIC LICENSE", encoding="utf-8")
+        (root / "SPDX_POLICY.toml").write_text(
+            "# SPDX-FileCopyrightText: 2026 Deatrid\n"
+            "# SPDX-License-Identifier: GPL-3.0-only\n"
+            'version = 1\nproject_license = "GPL-3.0-only"\n'
+            '[files."LICENSE"]\nclassification = "license-text"\nreason = "unmodified license"\n'
+            + extra, encoding="utf-8")
+
+    def scan(self, root: Path, paths: list[str]) -> list[str]:
+        with mock.patch.object(check_docs, "ROOT", root):
+            check_docs.ERRORS.clear()
+            check_docs.check_spdx(paths)
+        return list(check_docs.ERRORS)
+
+    def test_git_inventory_is_nul_delimited(self) -> None:
+        result = mock.Mock(stdout=b"README.md\0docs/a b.md\0README.md\0")
+        with mock.patch.object(check_docs.subprocess, "run", return_value=result) as run:
+            self.assertEqual(check_docs.inventory(), ["README.md", "docs/a b.md"])
+            self.assertIn("-z", run.call_args.args[0])
+
+    def test_binary_file_uses_license_sidecar(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root)
+            (root / "picture.bin").write_bytes(b"\x00\x01")
+            (root / "picture.bin.license").write_text(
+                "SPDX-FileCopyrightText: 2026 Deatrid\n"
+                "SPDX-License-Identifier: GPL-3.0-only\n", encoding="utf-8")
+            self.assertEqual(self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "picture.bin", "picture.bin.license"]), [])
+
+    def test_unknown_format_without_sidecar_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root)
+            (root / "new.asset").write_bytes(b"binary")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "new.asset"])
+            self.assertTrue(any("unsupported format" in e for e in errors))
+
+    def test_orphan_sidecar_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root)
+            (root / "missing.bin.license").write_text(
+                "SPDX-FileCopyrightText: 2026 Deatrid\nSPDX-License-Identifier: GPL-3.0-only\n", encoding="utf-8")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "missing.bin.license"])
+            self.assertTrue(any("orphan .license sidecar" in e for e in errors))
+
+    @unittest.skipUnless(importlib.util.find_spec("license_expression"), "pinned SPDX parser is not installed")
+    def test_third_party_metadata_matches_exact_registry(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_root(root,
+                '[files."vendor/item.bin"]\nclassification = "third-party"\n'
+                'reason = "fixture"\nsource = "https://example.org/item"\n'
+                'license = "MIT"\ncopyright = ["2024 Example Author"]\n')
+            (root / "vendor").mkdir()
+            (root / "vendor/item.bin").write_bytes(b"x")
+            (root / "vendor/item.bin.license").write_text(
+                "SPDX-FileCopyrightText: 2024 Example Author\nSPDX-License-Identifier: MIT\n", encoding="utf-8")
+            errors = self.scan(root, ["LICENSE", "SPDX_POLICY.toml", "vendor/item.bin", "vendor/item.bin.license"])
+            self.assertEqual(errors, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
