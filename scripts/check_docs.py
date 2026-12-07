@@ -4,6 +4,7 @@
 """Validate repository documentation and per-file SPDX metadata."""
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = "SPDX_POLICY.toml"
 PROJECT_LICENSE = "GPL-3.0-only"
+LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 REQUIRED = {
     "LICENSE", "README.md", "README.ru.md", "README.en.md",
     "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md", POLICY,
@@ -25,7 +27,8 @@ PAIRS = (
 )
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
-C_EXT = {".c", ".cc", ".cpp", ".css", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
+C_EXT = {".c", ".cc", ".cpp", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
+CSS_EXT = {".css"}
 HASH_NAMES = {".editorconfig", ".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
 TAG_RE = re.compile(r"SPDX-([A-Za-z][A-Za-z0-9-]*):\s*(\S(?:.*\S)?)")
 ALLOWED_TAGS = {"FileCopyrightText", "License-Identifier", "FileContributor", "FileComment", "FileNotice"}
@@ -62,6 +65,8 @@ def style(path: str) -> str | None:
         return "hash"
     if item.suffix.lower() in HTML_EXT:
         return "html"
+    if item.suffix.lower() in CSS_EXT:
+        return "css"
     if item.suffix.lower() in C_EXT:
         return "c"
     return None
@@ -72,11 +77,13 @@ def leading_header(content: str, kind: str) -> str | None:
     if kind == "html":
         match = re.match(r"\A\s*<!--(.*?)-->", content, re.S)
         return match.group(1) if match else None
-    if kind == "c":
+    if kind in {"c", "css"}:
         match = re.match(r"\A\s*/\*(.*?)\*/", content, re.S)
         if match:
             return match.group(1)
-        lines, start = content.splitlines(), []
+        if kind == "css":
+            return None
+        start = []
         for line in content.splitlines():
             value = line.lstrip()
             if value.startswith("//"):
@@ -158,8 +165,11 @@ def load_policy(paths: set[str]) -> dict[str, dict]:
         return {}
     if set(data) - {"version", "project_license", "files"}:
         fail(f"{POLICY}: unsupported root keys")
-    if data.get("version") != 1 or data.get("project_license") != PROJECT_LICENSE:
-        fail(f"{POLICY}: version must be 1 and project_license must be {PROJECT_LICENSE}")
+    version = data.get("version")
+    if type(version) is not int or version != 1:
+        fail(f"{POLICY}: version must be the integer 1")
+    if data.get("project_license") != PROJECT_LICENSE:
+        fail(f"{POLICY}: project_license must be exactly {PROJECT_LICENSE}")
     entries = data.get("files", {})
     if not isinstance(entries, dict):
         fail(f"{POLICY}: files must be a TOML table")
@@ -169,6 +179,9 @@ def load_policy(paths: set[str]) -> dict[str, dict]:
         item = Path(path)
         if item.is_absolute() or ".." in item.parts or item.as_posix() != path or "\\" in path:
             fail(f"{POLICY}: non-normalized path: {path}")
+            continue
+        if path.endswith(".license"):
+            fail(f"{POLICY}: sidecar metadata files must not have registry entries: {path}")
             continue
         if path not in paths or not isinstance(entry, dict):
             fail(f"{POLICY}: registered path missing from inventory or invalid entry: {path}")
@@ -225,6 +238,10 @@ def check_spdx(paths: list[str]) -> None:
         entry = policy.get(path)
         classification = entry.get("classification", "project") if entry else "project"
         if classification == "license-text":
+            source = ROOT / path
+            if not source.is_file() or source.is_symlink():
+                fail(f"{path}: license-text exception must be a regular, non-symlink file")
+                continue
             if path in sidecars:
                 fail(f"{path}: license-text exception must not have a sidecar")
             continue
@@ -251,6 +268,10 @@ def check_spdx(paths: list[str]) -> None:
             if not sidecar:
                 message = f"unsupported format; add {path}.license" if kind is None else "missing leading SPDX header or sidecar"
                 fail(f"{path}: {message}")
+                continue
+            sidecar_source = ROOT / sidecar
+            if not sidecar_source.is_file() or sidecar_source.is_symlink():
+                fail(f"{sidecar}: sidecar must be a regular, non-symlink file")
                 continue
             metadata = read(sidecar)
             if metadata is None:
@@ -324,12 +345,27 @@ def check_markdown(paths: list[str]) -> None:
 
 
 def check_license_text() -> None:
-    content = read("LICENSE")
-    if content is None:
+    path = ROOT / "LICENSE"
+    if not path.is_file() or path.is_symlink():
+        fail("LICENSE: must be a regular, non-symlink file")
         return
-    for text in ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Programs"):
-        if text not in content:
-            fail(f"LICENSE: missing expected GPL v3 marker: {text}")
+    try:
+        content = path.read_bytes()
+    except OSError as error:
+        fail(f"LICENSE: cannot read file: {error}")
+        return
+    digest = hashlib.sha256(content).hexdigest()
+    if digest != LICENSE_SHA256:
+        fail(f"LICENSE: SHA-256 mismatch; expected {LICENSE_SHA256}, found {digest}")
+        return
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        fail("LICENSE: expected UTF-8 text")
+        return
+    for marker in ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "END OF TERMS AND CONDITIONS", "How to Apply These Terms to Your New Programs"):
+        if marker not in text:
+            fail(f"LICENSE: missing expected GPL v3 marker: {marker}")
 
 
 def main() -> int:
