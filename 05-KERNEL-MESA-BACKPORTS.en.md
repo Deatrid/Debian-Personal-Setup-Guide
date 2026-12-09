@@ -3,78 +3,63 @@ SPDX-FileCopyrightText: 2026 Deatrid
 SPDX-License-Identifier: GPL-3.0-only
 -->
 
-# 05. Selective Linux kernel, Mesa and AMD firmware updates through Trixie Backports
+# 05. AMD GPU: configuring and updating the graphics stack on Debian 13 (Trixie)
 
 **Project:** Debian Personal Setup Guide  
 **Primary edition:** Russian  
-**Russian original:** [05. Выборочное обновление ядра, Mesa и AMD firmware](05-KERNEL-MESA-BACKPORTS.ru.md)  
+**Russian original:** [05. Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.ru.md)  
 **Target system:** Debian GNU/Linux 13 (Trixie), amd64 architecture, KDE Plasma  
 **Reviewed:** 2026-12-09  
 **License:** GPL-3.0-only
 
-> This page describes enabling the official Debian Trixie Backports archive and configuring APT so that newer Linux kernel, Mesa and AMD graphics firmware packages can be updated with the ordinary apt upgrade command. Other Backports packages retain their standard low priority.
+> This page covers the native AMD graphics stack on Debian 13: the \`amdgpu\` kernel driver, AMD firmware, Mesa libraries, VA-API and Vulkan. The official Trixie Backports archive is used to selectively obtain newer kernel, Mesa and AMD graphics firmware packages. No third-party repositories are required.
 
 ## 1. Purpose and scope
 
-The goal is to keep Debian 13 Trixie as the system base while selectively using newer Trixie Backports packages for three components:
+The goal is to configure and maintain AMD graphics using Debian packages while keeping Debian 13 Trixie as the system base.
 
-- Linux kernel — the kernel, its modules, metapackages and related headers;
-- Mesa — installed libraries and graphics drivers built from the Mesa source package;
-- AMD graphics firmware — the firmware-amd-graphics binary package.
+The following parts of the graphics stack are covered:
 
-All commands are run in Konsole from a separate root session started with su -.
+- the Linux kernel and its built-in \`amdgpu\` driver;
+- the \`firmware-amd-graphics\` package;
+- Mesa user-space graphics components;
+- VA-API for hardware-accelerated video decoding and other supported video-processing operations;
+- Vulkan through Mesa drivers, including RADV;
+- selective updates of these components through the official Trixie Backports archive.
 
-This procedure targets the amd64 architecture. Debian uses the amd64 architecture name for 64-bit Intel processors as well. On another architecture, the kernel metapackages and APT rules must be checked separately.
+This procedure targets Debian 13 amd64 and modern AMD GPUs supported by the \`amdgpu\` kernel driver. The Linux Kernel documentation describes support for GCN, RDNA and CDNA families. Older AMD models may use a different driver, such as \`radeon\`; therefore, verify the driver actually bound to the hardware.
 
-This page does not add third-party repositories, move the system to Debian Testing or Unstable, or configure all Backports packages as a source of routine system upgrades.
+All administrative commands are run in Konsole from a separate root session started with \`su -\`. The graphical diagnostic tools \`vainfo\` and \`vulkaninfo\` must be run after leaving the root session, as the regular KDE user.
 
-## 2. Which packages belong to the selected components
+This page does not cover overclocking, voltage control, VBIOS flashing, ROCm or the compute stack. It does not install AMDGPU-PRO proprietary user-space drivers. The procedure uses components supplied by Debian and Mesa.
 
-APT can match binary packages to the source package from which they were built. This makes it possible to avoid maintaining a long manual list of versioned kernel package names and Mesa libraries.
+## 2. Components of the AMD graphics stack
 
-| Component | Source or binary package | Role in this configuration |
+| Layer | Debian package or project component | Purpose |
 |---|---|---|
-| Linux kernel | linux-signed-amd64 | amd64 metapackages and signed images, including linux-image-amd64 |
-| Linux kernel | linux | Versioned module and header packages and other kernel binaries |
-| Mesa | mesa | Mesa binaries: DRI, EGL, GLX, GBM, Gallium, Vulkan and other components |
-| AMD graphics firmware | firmware-amd-graphics | Only the AMD/ATI binary firmware package for supported graphics and NPU chips |
+| Kernel driver | \`amdgpu\` | Manages supported AMD GPUs at the Linux kernel level. It is a kernel module, not a separate Mesa user-space package. |
+| Kernel | \`linux-image-amd64\`, \`linux-modules-amd64\` | Kernel and module metapackages for amd64. |
+| Firmware | \`firmware-amd-graphics\` | Binary firmware for AMD/ATI graphics and NPU devices supported by the relevant drivers. |
+| Graphics libraries | Mesa | User-space implementations of graphics APIs and drivers used by applications and the desktop environment. |
+| VA-API | \`mesa-va-drivers\`, \`mesa-libgallium\` | VA-API support in the applicable Mesa drivers. The package layout depends on the Mesa release. |
+| Vulkan | \`mesa-vulkan-drivers\` | Vulkan drivers provided by Mesa. For supported AMD GPUs, Mesa provides the RADV driver. |
+| VA-API diagnostics | \`vainfo\` | Displays information about the available VA-API driver and supported profiles. |
+| Vulkan diagnostics | \`vulkan-tools\` | Provides the \`vulkaninfo\` utility for inspecting the available Vulkan configuration. |
 
-In Debian Trixie Backports, the linux-image-amd64 metapackage is built from linux-signed-amd64 and depends on the corresponding versioned image and the modules metapackage. Versioned linux-modules and linux-headers packages are built from the linux source package. The kernel rule therefore covers both source packages.
+The \`firmware-amd-graphics\` package is built from the \`firmware-nonfree\` source package and belongs to the \`non-free-firmware\` archive component. It contains firmware for AMD/ATI graphics and NPU devices supported by the \`radeon\`, \`amdgpu\`, \`amdxdna\` and \`r128\` drivers. It is not an AMD CPU microcode package or a universal package for every type of AMD firmware.
 
-Mesa packages are built from the mesa source package. Its binary package set can change, so matching the source package is more practical than maintaining a fixed list of individual libraries. For example, the Backports archive contains libgl1-mesa-dri, libegl-mesa0, libglx-mesa0, libgbm1, mesa-libgallium and mesa-vulkan-drivers.
+Mesa packages belong to the \`main\` component. A standard Debian desktop installation normally already installs many Mesa components as desktop dependencies. There is no need to install every Mesa package manually just to update the stack.
 
-The firmware-amd-graphics package is built from firmware-nonfree and is in the non-free-firmware component. This configuration pins only the firmware-amd-graphics binary package, not the entire firmware-nonfree source package. It therefore does not raise the priority of NVIDIA, Intel, Realtek or other device firmware.
-
-firmware-amd-graphics contains firmware for supported AMD/ATI graphics and NPU chips. It is not an AMD CPU microcode package or a universal package for every type of AMD firmware.
-
-## 3. How Backports interacts with APT
-
-Debian Backports is intended for installing selected newer packages on a stable system. By default, versions from Backports receive APT priority 100. This does not make the entire archive a normal source of system upgrades.
-
-This procedure raises the priority only for the selected package families. Other Trixie Backports packages retain their standard priority.
-
-| Source or rule | APT priority |
-|---|---:|
-| Ordinary Debian Trixie versions, when no other target release is configured | 500 |
-| Trixie Backports packages by default | 100 |
-| Selected package families from Trixie Backports | 990 |
-
-Priority 990 is intentional: APT prefers Backports for the listed components without requiring a target release to be specified on every command. A value below 1000 does not allow APT to automatically downgrade an already installed version.
-
-This rule is not a global authorization for all of Backports. It does not contain Package: *, so other packages from the archive do not receive priority 990.
-
-APT pinning is a powerful mechanism, however. For the selected families this rule deliberately prefers Backports over the ordinary Trixie archive. Therefore, check the actual candidate and the proposed package changes before installation. For Backports fixes, also follow the official Debian Backports announcements.
-
-## 4. Prerequisites
+## 3. Prerequisites and system checks
 
 Before continuing:
 
 - configure the official APT sources as described on the first guide page;
-- use Debian 13, codenamed trixie;
-- make sure the main archive includes the main component;
-- make sure the non-free-firmware component is available for AMD graphics firmware;
-- ensure that apt update completes without errors;
-- check that no unknown or conflicting APT Preferences rules are configured.
+- use Debian 13, codenamed \`trixie\`;
+- make sure the main archive includes the \`main\` component;
+- make sure the \`non-free-firmware\` component is available for AMD graphics firmware;
+- ensure that \`apt update\` completes without errors;
+- check that APT Preferences contains no unknown or conflicting rules.
 
 Open Konsole and start a root session:
 
@@ -97,19 +82,19 @@ Codename: trixie
 Architecture: amd64
 ~~~
 
-If another Debian release or architecture is installed, do not apply the kernel rule without adapting it.
+If another Debian release or architecture is installed, do not apply the APT rules below without adapting them.
 
-Check the existing Backports entries:
+Check whether Trixie Backports is already enabled:
 
 ~~~bash
 grep -Rni "trixie-backports" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null || true
 ~~~
 
-If the source is already enabled, do not create a duplicate entry. Check its URI, suite and components. This procedure uses the official deb.debian.org archive, the trixie-backports suite, and only the main and non-free-firmware components.
+If an entry already exists, do not create a duplicate. Check its URI, suite, components and \`Signed-By\` path. The procedure below uses the official Debian archive with the \`main\` and \`non-free-firmware\` components.
 
-## 5. Enabling Trixie Backports
+## 4. Enabling official Trixie Backports
 
-Create a separate deb822 file:
+If Trixie Backports is not enabled yet, create a separate deb822 file:
 
 ~~~bash
 cat > /etc/apt/sources.list.d/debian-backports.sources <<'EOF'
@@ -128,25 +113,34 @@ Set standard read permissions:
 chmod 644 /etc/apt/sources.list.d/debian-backports.sources
 ~~~
 
-Field descriptions:
+The fields are used as follows:
 
-| Field | Purpose |
-|---|---|
-| Types: deb | Retrieve binary package indexes |
-| URIs | Use the official Debian archive |
-| Suites | Enable Trixie Backports only |
-| Components: main | Access to the kernel and Mesa |
-| Components: non-free-firmware | Access to AMD graphics firmware |
-| Signed-By | Verify signatures using the keyring from debian-archive-keyring |
+- \`main\` — the Linux kernel, Mesa and other free Debian packages;
+- \`non-free-firmware\` — the \`firmware-amd-graphics\` package;
+- \`trixie-backports\` — Backports specifically for Debian 13 Trixie;
+- \`Signed-By\` — the Debian archive keyring file provided by \`debian-archive-keyring\`.
 
-Source indexes (deb-src) are not required for normal installation and updates of binary packages. If the existing system already uses another valid path to the Debian keyring, do not change it only to match this example.
+Source indexes (\`deb-src\`) are not required for normal installation and updates of binary packages.
 
-## 6. Selectively raising APT priority
-
-Create a separate preferences file:
+Refresh the local indexes:
 
 ~~~bash
-cat > /etc/apt/preferences.d/99-trixie-backports-selected.pref <<'EOF'
+apt update
+~~~
+
+If the command reports an error, fix the source entry or signature-verification problem first. Do not disable archive authentication.
+
+## 5. Selectively raising APT priority
+
+By default, Trixie Backports packages are not intended for automatic bulk upgrades of a stable system. In a typical configuration without a target release, Backports packages receive priority 100, while ordinary Debian versions receive priority 500.
+
+This procedure raises the priority only for selected components. This allows newer kernel, Mesa and AMD graphics firmware versions to be used without setting the entire Backports archive as the system target release.
+
+Create a separate APT Preferences file:
+
+~~~bash
+cat > /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref <<'EOF'
+Explanation: Prefer Trixie Backports for the selected AMD graphics stack components.
 Package: src:linux-signed-amd64:any src:linux:any src:mesa:any firmware-amd-graphics
 Pin: release n=trixie-backports
 Pin-Priority: 990
@@ -156,139 +150,153 @@ EOF
 Set standard permissions:
 
 ~~~bash
-chmod 644 /etc/apt/preferences.d/99-trixie-backports-selected.pref
+chmod 644 /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref
 ~~~
 
-Rule explanation:
+Rule description:
 
-- src:linux-signed-amd64:any — binary packages built from linux-signed-amd64 for all architectures;
-- src:linux:any — binary packages built from linux, including versioned modules and headers;
-- src:mesa:any — binary packages built from the Mesa source package, including libraries and drivers for additional architectures;
-- firmware-amd-graphics — only the specific AMD graphics firmware binary package;
-- Pin: release n=trixie-backports — the rule applies only to versions from Trixie Backports;
-- Pin-Priority: 990 — selected Backports versions become preferred candidates.
+| Element | Purpose |
+|---|---|
+| \`src:linux-signed-amd64:any\` | Binary packages built from the \`linux-signed-amd64\` source package, including amd64 metapackages and signed kernel images. |
+| \`src:linux:any\` | Binary packages built from the \`linux\` source package, including versioned kernel module and header packages. |
+| \`src:mesa:any\` | All binary packages built from the Mesa source package, including installed graphics libraries and drivers. |
+| \`firmware-amd-graphics\` | Only the AMD/ATI graphics and NPU firmware binary package. |
+| \`Pin: release n=trixie-backports\` | Restricts the rule to versions from Trixie Backports. |
+| \`Pin-Priority: 990\` | Makes matching Backports versions preferred candidates without automatically permitting a downgrade. |
 
-The :any suffix matters on Multi-Arch systems, for example when 32-bit Mesa libraries are installed on a 64-bit system. It allows the rule to match binary packages of any architecture.
+Both kernel source-package rules are needed: amd64 metapackages and signed images are built from \`linux-signed-amd64\`, while versioned module and header packages are built from \`linux\`. The source package names and binary package roles can be checked in Debian Packages.
 
-Do not replace the source package names with approximations or use src:firmware-nonfree:any: that rule would extend the elevated priority to other firmware built from the same source package.
+The \`:any\` suffix allows matching binary packages of all architectures, including 32-bit Mesa libraries on a 64-bit system.
 
-The rule changes version selection; it does not install every binary package built from a source package. APT upgrades packages that are already installed and installs only additional packages required to satisfy the dependencies of the selected upgrades.
+For firmware, only the \`firmware-amd-graphics\` binary package is deliberately specified. Do not replace it with \`src:firmware-nonfree:any\`: that would also raise the priority of other firmware packages built from the same source package.
 
-## 7. Updating indexes and checking priorities
+**Important limitation:** \`src:mesa:any\` affects all installed binary packages built from Mesa, not only AMD-specific drivers. This also applies to systems where Mesa is used by multiple graphics devices. Therefore, review the complete proposed transaction before updating.
 
-Refresh the local APT indexes:
+Priorities may differ from typical values if an APT target release is configured or other Preferences rules exist. Always check APT's actual decision with \`apt-cache policy\`.
+
+## 6. Checking APT candidates
+
+Refresh the indexes after creating the rule:
 
 ~~~bash
 apt update
 ~~~
 
-Check the available versions of the selected packages:
+Check available versions of the main packages:
 
 ~~~bash
 apt-cache policy \
     linux-image-amd64 \
     linux-modules-amd64 \
     linux-headers-amd64 \
-    libgl1-mesa-dri \
-    libegl-mesa0 \
-    libglx-mesa0 \
-    libgbm1 \
-    mesa-vulkan-drivers \
-    firmware-amd-graphics
+    firmware-amd-graphics \
+    mesa-va-drivers \
+    mesa-libgallium \
+    mesa-vulkan-drivers
 ~~~
 
-For versions from Trixie Backports, the selected packages should show priority 990. Also check the Candidate line: it should identify the expected version.
+For selected packages, the Trixie Backports version should show the expected priority of 990, provided that the version is present in the archive and no more specific rule overrides it. Also check the \`Candidate:\` line.
 
-To check an unrelated package, you can inspect for example:
+If priorities or candidates differ from expectations, do not continue with installation. Check:
 
 ~~~bash
-apt-cache policy bash
+cat /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref
+apt-cache policy
 ~~~
 
-If a version of this package exists in Trixie Backports, it should retain the ordinary priority 100 rather than 990.
+Make sure that no other rules in \`/etc/apt/preferences\` or \`/etc/apt/preferences.d/\` change version selection.
 
-If the results differ from expectations, do not continue with installation. Check the files in /etc/apt/preferences.d/ and /etc/apt/sources.list.d/, as well as the other APT settings.
+## 7. Installing and updating the main AMD components
 
-## 8. Installation and normal updates
+### 7.1. Linux kernel
 
-### 8.1. Checking for the kernel metapackage and AMD firmware
-
-Check whether the packages are installed:
+Check whether the metapackage is installed:
 
 ~~~bash
-dpkg-query -W linux-image-amd64 firmware-amd-graphics
+dpkg-query -W linux-image-amd64
 ~~~
 
-If linux-image-amd64 is missing, install the metapackage:
+If it is missing, install it:
 
 ~~~bash
 apt install linux-image-amd64
 ~~~
 
-It allows APT to track subsequent kernel releases for the amd64 architecture.
+The \`linux-image-amd64\` metapackage allows APT to track subsequent kernel releases for amd64. It depends on the corresponding image and module packages. There is no need to install an individual versioned kernel package manually when using this metapackage.
 
-If firmware-amd-graphics is not installed and AMD graphics firmware is required, install the package:
+### 7.2. AMD graphics firmware
+
+Check whether the package is installed:
+
+~~~bash
+dpkg-query -W firmware-amd-graphics
+~~~
+
+If it is missing, install it:
 
 ~~~bash
 apt install firmware-amd-graphics
 ~~~
 
-With the Preferences rule in place, APT should select the preferred versions of these packages from Trixie Backports. Before confirming, review the list of packages to be installed, upgraded and removed.
+The package is available in the \`non-free-firmware\` component. With the Preferences rule in place, APT should prefer the appropriate Trixie Backports version.
 
-### 8.2. Kernel headers
+### 7.3. Kernel headers
 
-Not every user needs kernel headers. They may be required to build external kernel modules, for example with DKMS.
+Kernel headers are not required for normal operation of the in-kernel \`amdgpu\` driver. They may be needed to build external kernel modules, for example when using DKMS.
 
-If such modules are used, check whether the metapackage is installed:
-
-~~~bash
-dpkg-query -W linux-headers-amd64
-~~~
-
-Install it when needed:
+If such modules are required, install the metapackage:
 
 ~~~bash
 apt install linux-headers-amd64
 ~~~
 
-After installation, both the metapackage and the versioned headers will be covered by the selected APT policy.
+### 7.4. Mesa and Vulkan
 
-### 8.3. Mesa
-
-A standard Debian desktop installation normally already contains the required Mesa libraries. Do not install the entire Mesa package set merely to update it: first check installed packages and available candidates with apt-cache policy.
-
-The src:mesa:any rule applies to binary packages built from the Mesa source package. It covers installed graphics libraries and drivers, for example DRI, EGL, GLX, GBM, Gallium and Vulkan. The binary package set changes between Mesa versions, so the list in section 7 is for verification and is not a mandatory list to install manually.
-
-### 8.4. Normal system upgrades
-
-After configuring the source and Preferences, refresh the indexes and run the normal upgrade:
+A normal KDE installation usually already contains the necessary Mesa components. Check package availability with:
 
 ~~~bash
-apt update
-apt upgrade
+apt-cache policy mesa-va-drivers mesa-libgallium mesa-vulkan-drivers
 ~~~
 
-The apt upgrade command installs available upgrades of packages already installed. It may install new packages if required by dependencies, but it does not remove existing packages. This allows selected kernel versions and their new dependencies to be upgraded without repeatedly specifying -t trixie-backports.
-
-Do not use apt -t trixie-backports upgrade for routine maintenance: it sets Backports as the target release for the operation and therefore goes beyond the selective rule described on this page.
-
-If apt upgrade leaves individual packages unupgraded, first investigate why and run only a simulation of the full upgrade:
+If a required package is missing, it can be installed from the configured archives:
 
 ~~~bash
-apt -s full-upgrade
+apt install mesa-va-drivers mesa-vulkan-drivers
 ~~~
 
-Review every proposed removal and dependency change. If APT's proposed solution is undesirable, do not confirm the operation. If the plan is understood and acceptable, the full upgrade can be run separately:
+The \`src:mesa:any\` rule applies to Mesa binary packages, so APT may select the corresponding versions from Trixie Backports.
+
+Do not install the entire Mesa package set manually or pin individual version numbers. The binary package set changes between Mesa releases. Before confirming an installation, review the full list of packages to be installed, upgraded and removed.
+
+## 8. Verifying the AMD kernel driver
+
+The \`lspci\` utility is provided by the \`pciutils\` package. If it is not installed, install it:
 
 ~~~bash
-apt full-upgrade
+apt install pciutils
 ~~~
 
-full-upgrade can remove installed packages. It is not a command for unconditional automatic maintenance.
+Display detected AMD PCI devices and their bound driver:
 
-## 9. Verification after updating
+~~~bash
+lspci -nnk -d 1002:
+~~~
 
-After a kernel and firmware update, reboot the system to load the new kernel and use the corresponding firmware.
+For a supported AMD GPU, expect a line such as:
+
+~~~text
+Kernel driver in use: amdgpu
+~~~
+
+The line \`Kernel modules: amdgpu\` indicates an available module, but does not by itself prove that the module is currently managing the device. The important confirmation is \`Kernel driver in use\`.
+
+If the driver is not bound to the GPU or the kernel log contains firmware-loading errors, inspect the kernel messages:
+
+~~~bash
+dmesg | grep -iE 'amdgpu|firmware'
+~~~
+
+Do not add kernel parameters to force a switch between \`amdgpu\` and \`radeon\` unless they are confirmed to be necessary for the specific GPU model. Driver selection and parameters can differ for older AMD generations.
 
 Check the running kernel version:
 
@@ -296,76 +304,146 @@ Check the running kernel version:
 uname -r
 ~~~
 
-Check installed package versions:
+## 9. Extended VA-API support
+
+VA-API is a hardware-acceleration interface for video processing on Linux. Available operations and profiles depend on the GPU model, the generation of its video engine, the kernel, firmware, Mesa version and the application being used.
+
+For Mesa on Debian Trixie, the package is:
 
 ~~~bash
-dpkg-query -W \
-    linux-image-amd64 \
-    linux-modules-amd64 \
-    linux-headers-amd64 \
-    libgl1-mesa-dri \
-    libegl-mesa0 \
-    libglx-mesa0 \
-    libgbm1 \
-    mesa-vulkan-drivers \
-    firmware-amd-graphics
+apt install mesa-va-drivers
 ~~~
 
-If some packages are not installed, dpkg-query may report them separately. This does not mean that the entire update verification failed.
-
-To list available upgrades:
+For diagnostics, install the package providing \`vainfo\`:
 
 ~~~bash
-apt list --upgradable
+apt install vainfo
 ~~~
 
-Recheck candidates with apt-cache policy when needed. A new package version in the APT index does not prove that the running kernel or an application is already using it: uname -r reports the running kernel, and graphical applications should be restarted after their Mesa libraries are updated.
+Do not confuse the package names:
 
-## 10. Limitations and maintenance
+- \`vainfo\` is the Debian binary package that installs the \`vainfo\` command;
+- \`libva-utils\` is the source package from which \`vainfo\` is built.
 
-Debian Backports does not undergo the same amount of testing as the stable archive. The co-installability of all Backports packages is not tested, and packages are supported on a best-effort basis. This is why the rule is limited to three selected components and their necessary dependencies.
+### Trixie Backports package transition
+
+In the regular Debian 13 archive, \`mesa-va-drivers\` provides VA-API support for the applicable Gallium drivers and depends on \`mesa-libgallium\`.
+
+In Trixie Backports, \`mesa-va-drivers\` is a transitional package that moves older installations to \`mesa-libgallium\`. In the current Backports branch, \`mesa-libgallium\` provides the shared Mesa driver infrastructure. APT should resolve this dependency automatically. Do not manually transfer package names from another distribution or install arbitrary Mesa packages.
+
+After installation, leave the root session:
+
+~~~bash
+exit
+~~~
+
+Then, in the regular KDE user session, run:
+
+~~~bash
+vainfo
+~~~
+
+The utility displays the detected VA-API driver and supported profiles and entry points. The output may include decoding profiles and, when supported by the hardware and driver, encoding profiles.
+
+Successful \`vainfo\` output confirms that VA-API is available through the selected driver. It does not by itself guarantee that every application uses hardware acceleration or supports every codec. Also check the hardware-acceleration settings of the specific application.
+
+## 10. Checking Vulkan
+
+The Mesa Vulkan driver package in Debian is:
+
+~~~bash
+apt install mesa-vulkan-drivers
+~~~
+
+To inspect available devices and the Vulkan configuration, install the diagnostic utility:
+
+~~~bash
+apt install vulkan-tools
+~~~
+
+The \`vulkan-tools\` package provides the \`vulkaninfo\` command. Run it as the regular user, not from the root session:
+
+~~~bash
+vulkaninfo --summary
+~~~
+
+RADV is a Mesa user-space Vulkan driver for supported AMD GPUs based on GCN and RDNA architectures. In the device list, check that the expected AMD GPU and available Vulkan driver are shown.
+
+The presence of \`vulkaninfo\` and detection of the device confirm the basic Vulkan configuration, but do not replace testing the specific game or application.
+
+## 11. Normal system upgrades
+
+After configuring the Backports source and APT Preferences, refresh the indexes and run the normal upgrade:
+
+~~~bash
+apt update
+apt upgrade
+~~~
+
+With the selected APT policy, newer versions of installed kernel, Mesa and AMD graphics firmware packages can be updated from Trixie Backports without specifying \`-t trixie-backports\` on every command.
+
+\`apt upgrade\` does not remove installed packages. If individual packages remain unupgraded, first investigate why and run only a simulation of the full upgrade:
+
+~~~bash
+apt -s full-upgrade
+~~~
+
+Review every proposed removal, package replacement and dependency change. If the plan is understood and acceptable, run the full upgrade separately:
+
+~~~bash
+apt full-upgrade
+~~~
+
+\`full-upgrade\` can remove installed packages, so never use it without reviewing the proposed transaction.
+
+After a kernel update, reboot to start the new kernel. After a Mesa update, restart graphical applications or the user graphical session so that they load the updated libraries.
+
+## 12. Limitations and completion criteria
 
 Keep the following limitations in mind:
 
-- firmware-amd-graphics is for supported AMD/ATI graphics and NPU chips; having the package does not guarantee support for every device or GPU feature;
-- updating Mesa does not replace the kernel or firmware, and vice versa: these are related but separate graphics-stack components;
-- the src:mesa rule affects all installed binary packages built from the Mesa source package, not only OpenGL or Vulkan;
-- priority 990 deliberately prefers Backports for the selected families. Check candidates and the proposed transaction before updating;
-- disabling the Backports source file does not by itself restore package versions to those from Trixie;
-- do not add a global Pin for Package: * and do not set Trixie Backports as the target release for the entire system.
-
-For Backports update and problem announcements, use the official Debian Backports channels. When dependency errors occur, do not disable APT signature verification and do not use options that permit installing untrusted packages.
-
-## 11. Completion criteria
+- Backports does not undergo the same amount of testing as the Debian stable archive; the co-installability of all Backports packages is not tested, and support is provided on a best-effort basis.
+- The \`src:mesa:any\` rule raises the priority of all Mesa binary packages, not only AMD-specific components.
+- \`firmware-amd-graphics\`, the \`amdgpu\` kernel driver and Mesa libraries are related but independent parts of the graphics stack.
+- Having the firmware package does not guarantee support for every GPU model or every hardware feature.
+- VA-API profiles and Vulkan capabilities depend on the hardware and software-stack versions.
+- Disabling the Backports source does not automatically restore installed package versions to those from the main Trixie archive.
+- Do not add a global \`Package: *\` Backports rule or set Trixie Backports as the target release for the entire system just to update the GPU.
 
 The configuration is complete when:
 
 - Debian 13 Trixie and the amd64 architecture are confirmed;
-- Trixie Backports is enabled in a separate deb822 file;
-- the main and non-free-firmware components are enabled;
-- APT successfully refreshes its indexes;
-- a separate Preferences rule raises priority only for linux-signed-amd64, linux, mesa and firmware-amd-graphics from Trixie Backports;
-- selected versions show the expected priority 990 in apt-cache policy;
-- unrelated Backports packages have not received priority 990;
-- the apt upgrade simulation does not propose unexpected removals;
-- after the update and reboot, the system boots with the new kernel.
+- official APT sources include \`main\` and \`non-free-firmware\`;
+- Trixie Backports is enabled without duplicate entries;
+- the Preferences rule is limited to the kernel, Mesa and the specific AMD firmware binary package;
+- \`apt-cache policy\` shows the expected candidates and priorities;
+- \`firmware-amd-graphics\` is installed when required by the GPU;
+- \`lspci -nnk\` reports the expected kernel driver for the supported AMD GPU;
+- \`vainfo\` detects a VA-API driver and displays supported profiles, if hardware acceleration is available for the model;
+- \`vulkaninfo --summary\` detects the expected Vulkan device, when Vulkan is used;
+- after updating and rebooting, the system runs the expected kernel.
 
-## 12. Official sources
+## 13. Official sources
 
-1. [Debian Backports — Instructions](https://backports.debian.org/Instructions/) — purpose of Backports, enabling the source, default priority 100, selective installation and compatibility warnings.
-2. [Debian Backports — Announcements](https://lists.debian.org/debian-backports-announce/) — official announcements about Backports updates.
-3. [APT preferences(5), Debian Trixie](https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html) — Package matching, source package matching through src:, the :any suffix, Pin, Pin-Priority and APT priorities.
-4. [APT sources.list(5), Debian Trixie](https://manpages.debian.org/trixie/apt/sources.list.5.en.html) — deb822 .sources format, suites, components and Signed-By.
-5. [APT(8), Debian Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — behavior of apt upgrade and apt full-upgrade.
-6. [linux-image-amd64 in Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64) — linux-signed-amd64 source package and dependencies of the amd64 kernel metapackage.
-7. [linux-headers-amd64 in Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — kernel headers metapackage.
-8. [Versioned linux-modules package in Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-modules-7.3.4%2Bdeb13-amd64) — an example of a versioned modules package built from the linux source package.
-9. [Mesa source package in Trixie Backports](https://packages.debian.org/trixie-backports/source/mesa) — binary packages built from the mesa source package.
-10. [firmware-amd-graphics in Trixie Backports](https://packages.debian.org/trixie-backports/firmware-amd-graphics) — package purpose, firmware-nonfree source and non-free-firmware component.
-11. [Debian Policy — The Debian Archive](https://www.debian.org/doc/debian-policy/ch-archive.html) — normative information about Debian archive components.
+1. [Debian Wiki — GraphicsCard](https://wiki.debian.org/GraphicsCard) — overview of AMD graphics drivers on Debian: Mesa, the kernel driver and the firmware package.
+2. [Linux Kernel Documentation — drm/amdgpu](https://docs.kernel.org/gpu/amdgpu/index.html) — official documentation for the AMDGPU kernel driver and supported GPU architectures.
+3. [Debian Packages — firmware-amd-graphics, Trixie](https://packages.debian.org/trixie/firmware-amd-graphics) — package purpose, source package and archive component.
+4. [Debian Packages — firmware-amd-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/firmware-amd-graphics) — the firmware package in Backports.
+5. [Debian Packages — linux-image-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64), [linux-modules-amd64](https://packages.debian.org/trixie-backports/amd64/linux-modules-amd64), [linux-headers-amd64](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — purpose of the kernel metapackages and their source package.
+6. [Debian Packages — mesa-va-drivers, Trixie](https://packages.debian.org/trixie/amd64/mesa-va-drivers) — Mesa VA-API support in the stable archive.
+7. [Debian Packages — mesa-va-drivers, Trixie Backports](https://packages.debian.org/trixie-backports/mesa-va-drivers) and [mesa-libgallium, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/mesa-libgallium) — transition of the VA-API package to the shared Mesa infrastructure.
+8. [Debian Wiki — HardwareVideoAcceleration](https://wiki.debian.org/HardwareVideoAcceleration) — information about VA-API and hardware video acceleration on Debian.
+9. [Debian Packages — vainfo](https://packages.debian.org/trixie/vainfo) — purpose of the \`vainfo\` diagnostic program.
+10. [Debian Packages — mesa-vulkan-drivers](https://packages.debian.org/trixie/mesa-vulkan-drivers) — Mesa Vulkan driver package.
+11. [Mesa Documentation — RADV](https://docs.mesa3d.org/drivers/radv.html) — Mesa user-space Vulkan driver for AMD GCN/RDNA GPUs.
+12. [Debian Packages — vulkan-tools](https://packages.debian.org/trixie/vulkan-tools) — package providing the \`vulkaninfo\` utility.
+13. [Debian Backports — Instructions](https://backports.debian.org/Instructions/) — purpose of Backports, default priorities, installation procedure and limitations.
+14. [APT preferences(5), Trixie](https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html) — APT priorities, source-package matching through \`src:\` and the \`:any\` suffix.
+15. [APT sources.list(5), Trixie](https://manpages.debian.org/trixie/apt/sources.list.5.en.html) — deb822 format and APT source fields.
+16. [APT(8), Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — behavior of \`apt upgrade\` and \`apt full-upgrade\`.
 
-Package versions in the Backports archive change. Use the local apt-cache policy output after apt update to make installation decisions rather than relying on version numbers preserved in this guide.
+Package versions in Debian and Backports change. Before installing, use the local \`apt-cache policy\` output after a successful \`apt update\` rather than relying on package versions in examples or third-party instructions.
 
 ---
 
-Debian and APT are independent projects. This page is material from Debian Personal Setup Guide and is not official Debian Project documentation or a Debian Project recommendation.
+Debian, the Linux Kernel and Mesa are independent projects. This page is material from Debian Personal Setup Guide and is not official documentation or an endorsement by those projects.
