@@ -5,36 +5,47 @@ SPDX-License-Identifier: GPL-3.0-only
 
 # Debian Personal Setup Guide
 
-A personal, bilingual project for developing a practical and verifiable setup guide for **Debian Stable with KDE Plasma**.
+Debian Personal Setup Guide is a personal project to develop a practical and verifiable guide for installing and configuring **Debian Stable with KDE Plasma**.
 
-**Choose a language / Выберите язык:**
+Russian is the project's primary language. The English edition is maintained separately as a translation.
 
-- [Русская версия](README.ru.md) — основная редакция.
-- [English edition](README.en.md) — translation.
+## About the project
 
-## Project documents
+The goal is to build a structured guide in which actions, commands, and settings are explained, verified, and supported by source references. The material should help readers understand not only what to do, but also why a step is needed, what a command changes, and how to verify the result.
 
-- [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
-- [Project principles — English](PROJECT_PRINCIPLES.en.md)
-- [SPDX marking policy — Russian](SPDX_POLICY.ru.md)
-- [SPDX marking policy — English](SPDX_POLICY.en.md)
-- [CI trust model — English](CI_TRUST_MODEL.en.md)
-- [Модель доверия CI — Russian](CI_TRUST_MODEL.ru.md)
-- [GNU GPL v3 license](LICENSE)
+## Goals and approach
+
+- Present instructions in stages, with clear prerequisites and success criteria.
+- Verify commands, configurations, and procedures before publication; distinguish confirmed facts from assumptions.
+- Prefer free and open-source software and Debian packages where practical, while clearly identifying proprietary components that may be necessary.
+- Cite relevant primary sources and identify versions and limitations whenever they affect the result.
+- Maintain separate Russian and English editions with matching technical content.
+
+## Current status
+
+The practical guide currently includes page 01 on configuring official APT sources and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
-
-The practical guide currently includes page 01 on configuring official APT sources and page 04 on extending multimedia support in Debian 13 (Trixie). Further stages are added after research, practical command verification, and cross-checking against primary sources.
 
 - [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
 - [01. Настройка официальных источников APT в Debian 13 (Trixie) — Russian](01-APT-SOURCES.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie) — Russian](04-MULTIMEDIA.ru.md)
 
+## Project documents
+
+- [Project Principles](PROJECT_PRINCIPLES.en.md)
+- [Основные принципы проекта — Russian](PROJECT_PRINCIPLES.ru.md)
+- [SPDX Marking Policy](SPDX_POLICY.en.md)
+- [Политика маркировки SPDX — Russian](SPDX_POLICY.ru.md)
+- [CI Trust Model](CI_TRUST_MODEL.en.md)
+- [Модель доверия CI — Russian](CI_TRUST_MODEL.ru.md)
+- [GNU GPL v3 license text](LICENSE)
+
 ## License
 
-Original project materials are distributed under **GNU GPL version 3 only**, without automatic permission to use later versions — SPDX: `GPL-3.0-only`. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
+Original project materials are distributed under **GNU General Public License version 3 only**, without automatic permission to use later versions — SPDX: `GPL-3.0-only`. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
 
-## Disclaimer
+## Important note
 
 Debian and KDE are independent projects. This repository is not official documentation of the Debian Project or KDE Project and does not claim their endorsement or affiliation.
