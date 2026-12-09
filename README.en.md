@@ -23,7 +23,7 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, and page 04 on extending multimedia support in Debian 13 (Trixie), and page 05 on selectively updating the Linux kernel, Mesa and AMD graphics firmware through Trixie Backports. Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
@@ -35,6 +35,8 @@ The practical guide currently includes page 01 on configuring official APT sourc
 - [03. Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie) — Russian](03-SSD-NVME-EXT4.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie) — Russian](04-MULTIMEDIA.ru.md)
+- [05. Selective Linux kernel, Mesa and AMD firmware updates through Trixie Backports](05-KERNEL-MESA-BACKPORTS.en.md)
+- [05. Выборочное обновление Linux kernel, Mesa и AMD firmware через Trixie Backports — Russian](05-KERNEL-MESA-BACKPORTS.ru.md)
 
 ## Project documents
 

@@ -23,7 +23,7 @@ Debian Personal Setup Guide — персональный проект по по�
 
 ## Текущий статус
 
-Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD и страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie). Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
+Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD и страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie) и страницу 05 по выборочному обновлению ядра Linux, Mesa и AMD graphics firmware через Trixie Backports. Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
 
 ## Практическое руководство
 
@@ -35,6 +35,8 @@ Debian Personal Setup Guide — персональный проект по по�
 - [03. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie) — English](03-SSD-NVME-EXT4.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie) — English](04-MULTIMEDIA.en.md)
+- [05. Выборочное обновление Linux kernel, Mesa и AMD firmware через Trixie Backports](05-KERNEL-MESA-BACKPORTS.ru.md)
+- [05. Selective Linux kernel, Mesa and AMD firmware updates through Trixie Backports — English](05-KERNEL-MESA-BACKPORTS.en.md)
 
 ## Документы проекта
 

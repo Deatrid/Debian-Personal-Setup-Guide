@@ -31,6 +31,7 @@ PAIRS = (
     ("02-FLATPAK.ru.md", "02-FLATPAK.en.md"),
     ("03-SSD-NVME-EXT4.ru.md", "03-SSD-NVME-EXT4.en.md"),
     ("04-MULTIMEDIA.ru.md", "04-MULTIMEDIA.en.md"),
+    ("05-KERNEL-MESA-BACKPORTS.ru.md", "05-KERNEL-MESA-BACKPORTS.en.md"),
 )
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
