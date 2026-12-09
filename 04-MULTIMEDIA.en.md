@@ -121,7 +121,7 @@ Actual codec operation requires compatibility in the Bluetooth audio stack, aptX
 
 To extend the available GStreamer functionality, install the following packages:
 
-    apt install \\
+    apt install \
         gstreamer1.0-plugins-base \\
         gstreamer1.0-plugins-good \\
         gstreamer1.0-plugins-bad \\
