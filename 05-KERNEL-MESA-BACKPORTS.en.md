@@ -464,7 +464,29 @@ Find the `GRUB_CMDLINE_LINUX_DEFAULT` line and append the parameter inside the e
 GRUB_CMDLINE_LINUX_DEFAULT="quiet amdgpu.ppfeaturemask=0xffffffff"
 ~~~
 
-Do not add a second `GRUB_CMDLINE_LINUX_DEFAULT` line if one already exists. Save the file and regenerate the GRUB configuration using Debian's command:
+Do not add a second `GRUB_CMDLINE_LINUX_DEFAULT` line if one already exists.
+
+**Note about `cat`:** do not use `cat >> /etc/default/grub` to add this parameter. That command appends a new line to the end of the file and may create a duplicate variable definition. The command `cat > /etc/default/grub` overwrites the entire file, so it must not be used with only the fragment shown above: the other GRUB settings would be lost. You can use `cat /etc/default/grub` to display the file.
+
+To change the existing standard single-line setting without an interactive editor, you can use `sed`. First make a backup, then run these commands in the root session:
+
+~~~bash
+cp -a /etc/default/grub /etc/default/grub.bak
+
+sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT="/{
+    /amdgpu\.ppfeaturemask=/! s/"$/ amdgpu.ppfeaturemask=0xffffffff"/
+}' /etc/default/grub
+~~~
+
+Check the modified line:
+
+~~~bash
+grep -n '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub
+~~~
+
+This method is intended for the standard single-line setting with double quotes. If the line uses a different format, edit the file manually while preserving all existing parameters. Do not run the command again before checking the result.
+
+Save the file and regenerate the GRUB configuration using Debian's command:
 
 ~~~bash
 update-grub
