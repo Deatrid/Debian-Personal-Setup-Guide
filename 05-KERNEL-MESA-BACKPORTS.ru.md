@@ -566,7 +566,7 @@ Exec=corectrl
 ~~~bash
 for file in /sys/class/drm/card*/device/hwmon/hwmon*/power1_cap{,_min,_max}; do
     [ -r "$file" ] || continue
-    awk -v file="$file" '{ printf "%s: %.1f W\\n", file, $1 / 1000000 }' "$file"
+    awk -v file="$file" '{ printf "%s: %.1f W\n", file, $1 / 1000000 }' "$file"
 done
 ~~~
 
