@@ -30,12 +30,12 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 ## Fourth guide page / Четвёртая страница руководства
 
 - [Русская редакция: Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
-- [English edition: Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
+- [English edition: Extending multimedia support on Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
 
 ## Fifth guide page / Пятая страница руководства
 
-- [Русская редакция: Выборочное обновление ядра Linux, Mesa и AMD firmware через Trixie Backports](05-KERNEL-MESA-BACKPORTS.ru.md)
-- [English edition: Selective Linux kernel, Mesa and AMD firmware updates through Trixie Backports](05-KERNEL-MESA-BACKPORTS.en.md)
+- [Русская редакция: Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.ru.md)
+- [English edition: AMD GPU graphics stack on Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.en.md)
 
 ## Project documents
 
