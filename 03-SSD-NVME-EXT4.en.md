@@ -25,7 +25,6 @@ All administrative commands are run in Konsole from a separate root session obta
 This page does not cover:
 
 - partitioning a new drive or resizing existing partitions;
-- converting Btrfs, XFS, or another filesystem to ext4;
 - configuring RAID, LUKS, LVM, or other stacked storage layers;
 - updating firmware for a specific SSD model;
 - guaranteeing a performance increase without measurements.
@@ -186,7 +185,6 @@ Do not use the following as a universal optimization profile:
 | `commit=600` | It increases the ext4 journal transaction commit interval beyond the standard value and changes the consequences of sudden power loss |
 | `data=writeback` | It changes the ordering of data and metadata writes and the related guarantees |
 | `barrier=0` | It disables write barriers involved in preserving operation ordering |
-| `compress=zstd` | This is not an ext4 compression option; it cannot be carried over from Btrfs |
 
 Do not change the ext4 journaling mode, commit interval, or write barriers for a presumed speed increase without separate measurements and an assessment of the data-safety consequences.
 
