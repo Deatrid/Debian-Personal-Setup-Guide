@@ -12,6 +12,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская версия](README.ru.md) — основная редакция.
 - [English edition](README.en.md) — translation.
 
+## First guide page / Первая страница руководства
+
+- [Русская редакция: Настройка официальных источников APT в Debian 13 (Trixie)](01-APT-SOURCES.ru.md)
+- [English edition: Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)

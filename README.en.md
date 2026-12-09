@@ -23,7 +23,12 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The repository is establishing the project's foundations and defining the intended system state. Detailed instructions are added as research and practical verification are completed. The existence of this repository does not mean that a complete step-by-step guide has already been published.
+The first practical guide page is now available: [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md). Further steps are added in sequence after research, practical command verification, and cross-checking against primary sources.
+
+## Practical guide
+
+- [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
+- [01. Настройка официальных источников APT в Debian 13 (Trixie) — Russian](01-APT-SOURCES.ru.md)
 
 ## Project documents
 
