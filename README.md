@@ -27,6 +27,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie)](03-SSD-NVME-EXT4.ru.md)
 - [English edition: Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](03-SSD-NVME-EXT4.en.md)
 
+## Fourth guide page / Четвёртая страница руководства
+
+- [Русская редакция: Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
+- [English edition: Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
