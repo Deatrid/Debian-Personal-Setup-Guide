@@ -16,9 +16,7 @@ SPDX-License-Identifier: GPL-3.0-only
 
 ## 1. Purpose and scope
 
-This page adapts a multimedia component set commonly installed through Fedora packages and the `@multimedia` DNF group to Debian's package management system.
-
-Debian has no direct equivalent of the DNF `@multimedia` group, and there is no need to replace `ffmpeg-free` with a package from RPM Fusion. The official Debian 13 archive already provides the `ffmpeg` package. Instead of a package group, this procedure installs explicit APT packages.
+This page describes how to install additional multimedia components using the standard package management system in Debian 13. All listed applications and plugins are installed from the official Debian repositories.
 
 The resulting setup adds:
 
@@ -79,11 +77,7 @@ The `ffmpeg` package provides several tools:
 | `ffplay` | A simple media player based on FFmpeg |
 | `ffprobe` | Inspects multimedia streams and file properties |
 
-The Fedora command below is not needed on Debian:
-
-    dnf swap ffmpeg-free ffmpeg --allowerasing
-
-The `ffmpeg-free` and `ffmpeg` split in this context belongs to Fedora and RPM Fusion. Do not add RPM Fusion to Debian or transfer that command to APT.
+The `ffmpeg` package is available directly from the official Debian 13 repository. Installation does not require replacing a package, adding extra repositories, or using a third-party build.
 
 ### 3.2. The separate LAME application
 
@@ -125,9 +119,15 @@ Actual codec operation requires compatibility in the Bluetooth audio stack, aptX
 
 ### 5.1. Installing the plugin set
 
-Instead of the Fedora `@multimedia` group, Debian uses individual packages:
+To extend the available GStreamer functionality, install the following packages:
 
-    apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-tools
+    apt install \\
+        gstreamer1.0-plugins-base \\
+        gstreamer1.0-plugins-good \\
+        gstreamer1.0-plugins-bad \\
+        gstreamer1.0-plugins-ugly \\
+        gstreamer1.0-libav \\
+        gstreamer1.0-tools
 
 Package purposes:
 
@@ -142,16 +142,6 @@ Package purposes:
 
 The `bad` and `ugly` packages broaden the available component set, but they are not required for every desktop application. Review the package descriptions and the distribution terms applicable to their components. They can be omitted when they are not needed.
 
-### 5.2. Why `@multimedia` is not used
-
-The Fedora group is a package grouping defined in the DNF ecosystem. APT uses an explicit list of packages and dependencies.
-
-The DNF option:
-
-    --setopt="install_weak_deps=False"
-
-does not translate literally into an APT command. This page uses normal installation with APT's default behavior. Do not automatically add `--no-install-recommends`: that is a separate APT setting, not an exact copy of DNF's weak-dependency behavior.
-
 ## 6. The GStreamer PackageKit component
 
 Debian provides a separate package:
@@ -160,7 +150,9 @@ Debian provides a separate package:
 
 It provides a GStreamer plugin for searching for and installing audio and video codecs through PackageKit.
 
-This package is intentionally omitted from the package set above. Because the procedure installs explicit packages, there is no separate exclusion command to add. The DNF option `--exclude=PackageKit-gstreamer-plugin` is not transferred to APT: `gstreamer1.0-packagekit` is simply absent from the Debian install list.
+The `gstreamer1.0-packagekit` package provides a separate GStreamer plugin associated with PackageKit and on-demand codec installation by applications. It is not part of the package set listed here and is not required to install FFmpeg, the PipeWire Bluetooth plugin, or the listed GStreamer plugin sets. It is therefore not installed by this procedure.
+
+Do not automatically remove already installed PackageKit components or desktop-environment packages. When the plugin is present and appears to be related to a specific problem, identify the cause and check dependencies before removing it.
 
 Do not automatically remove PackageKit itself or desktop-environment components. If the plugin is already present and causes a specific problem, identify the cause and check dependencies before removing anything.
 
@@ -207,7 +199,7 @@ The installation of the selected components is complete when:
 - `libfreeaptx0` is present as a dependency of the Bluetooth plugin;
 - the required GStreamer plugins are installed;
 - `gst-inspect-1.0` runs and can inspect available elements;
-- installation was performed from the official Debian repositories, without RPM Fusion or third-party builds.
+- packages were installed from the official Debian repositories.
 
 Do not treat package presence as proof that every application supports every format or that aptX has been selected for a Bluetooth connection.
 
