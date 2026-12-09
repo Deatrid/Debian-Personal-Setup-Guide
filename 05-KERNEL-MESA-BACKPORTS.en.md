@@ -544,6 +544,54 @@ A `.desktop` file in the autostart directory does not need to be made executable
 
 CoreCtrl should start automatically at the next KDE Plasma login. If CoreCtrl was already added through System Settings → Autostart, make sure there is not a second entry that would launch it again.
 
+### 11.5. Personal experimental profile: GIGABYTE Radeon RX 9070 XT GAMING OC 16G
+
+> **WARNING — USE AT YOUR OWN RISK.** This is a personal experimental profile for one specific graphics card, the GIGABYTE Radeon RX 9070 XT GAMING OC 16G. It is not a configuration recommended by AMD, GIGABYTE, Debian, or CoreCtrl. Changing the power limit, clocks, voltage, or fan controls can cause instability, rendering errors, driver resets, overheating, or loss of data in running workloads. These values do not guarantee a target temperature, Xwayland stability, unchanged performance, or a particular service life. Apply only controls explicitly exposed for this GPU by the installed driver and tool version. Keep a way to restore the defaults.
+
+This section records the owner's personal approach. The values are not universal recommendations for other Radeon models; even identical GPU models can behave differently because of silicon variation, VBIOS, cooling, case airflow, driver versions, and workloads.
+
+| Parameter | Personal value | Note |
+|---|---:|---|
+| Target power profile | \`3D_FULL_SCREEN\` | Preferred for a gaming 3D profile. This is a power-management heuristics profile, not a guarantee of permanently maximum clocks or minimum latency. |
+| Power limit | \`313 W\` | Personal target. Set it only if it is within the range reported by the driver for this card. Do not automatically describe it as “−5% TBP”. |
+| Voltage offset | \`−75 mV\` | Personal experimental value; use it only if the installed driver and tool actually expose voltage-offset control for this GPU. Do not confuse it with a frequency offset. |
+| Maximum memory frequency | \`1283 MHz\` | Personal experimental value; treat it as an overclock, not as a guaranteed stock frequency. |
+| Minimum memory frequency | \`97 MHz\` | Preferred personal idle value, provided it is available and stable. |
+| Alternative minimum memory frequency | \`512 MHz\` | A possible experimental alternative, not a guaranteed safe setting. A higher minimum can increase idle power consumption and heat. |
+
+**How to interpret 313 W.** AMD specifies a Typical Board Power of 304 W for the reference Radeon RX 9070 XT. GIGABYTE's published specifications for this exact board model do not list a separate TBP value. Therefore, \`313 W\` in this profile should be understood as the owner's selected power limit, not as a verified “−5% of TBP”. It is approximately 3% above the 304 W reference figure; for 313 W to be 5% below the baseline, that baseline would need to be about 329.5 W. Do not treat the manufacturer's TBP as interchangeable with \`power1_cap\`: the kernel exposes \`power1_cap\` as the driver-selected power cap, and the available range depends on the GPU and firmware.
+
+You can inspect the values exposed by the driver before setting a limit. Run as the regular user:
+
+~~~bash
+for file in /sys/class/drm/card*/device/hwmon/hwmon*/power1_cap{,_min,_max}; do
+    [ -r "$file" ] || continue
+    awk -v file="$file" '{ printf "%s: %.1f W\\n", file, $1 / 1000000 }' "$file"
+done
+~~~
+
+These files report values in microwatts. If the range is not exposed, does not include \`313 W\`, or the control interface is unavailable, do not try to bypass the limit.
+
+**Undervolting limitation.** The AMDGPU documentation describes the \`vo\` voltage-offset interface for a named list of ASIC families and some later SMU13 ASICs; this does not by itself confirm that the interface is available on RDNA 4 / RX 9070 XT. CoreCtrl 1.5.0 separately added *frequency offset* for RX 9000 with Linux 6.14 or later. That is not the same as a \`−75 mV\` voltage offset. Debian 13 Trixie's Stable package is CoreCtrl \`1.4.3+ds-2\`. Therefore, \`−75 mV\` is recorded here as a personal target value, not as a verified instruction for the Trixie CoreCtrl package. If no separate voltage control is exposed, leave voltage management at its default and do not try to write the value through undocumented interfaces.
+
+**Memory frequency limitation.** The kernel documentation states that for GDDR6 the effective memory clock is twice the memory-controller clock, and the data rate is eight transfers per effective clock. If \`1283 MHz\` is the memory-controller clock, it corresponds to approximately \`20,528 MT/s\` (about \`20.5 Gbps\`). GIGABYTE specifies \`20 Gbps\` memory speed for this model; therefore, \`1283 MHz\` may represent a small overclock relative to the published specification. This does not prove Xwayland or gaming stability. Check the actual frequency using the same interface and do not confuse the controller clock with the effective GDDR6 data rate.
+
+**Fan curve.** If CoreCtrl and the driver expose a manual curve for this card, the personal anchor points, ordered by increasing temperature, are:
+
+| Sensor temperature | Fan speed |
+|---:|---:|
+| 45 °C | 30% |
+| 60 °C | 45% |
+| 70 °C | 55% |
+| 80 °C | 70% |
+| 90 °C | 90% |
+
+Intended Zero RPM setting: enabled, with a stop temperature of \`40 °C\`. The temperature points refer to the sensor used by the selected control interface; do not assume this is specifically the Junction/Hotspot sensor. This curve is not guaranteed to keep Hotspot within 80–85 °C. Actual results depend on workload, ambient temperature, case airflow, and cooling capacity.
+
+**Zero RPM and CoreCtrl compatibility.** The kernel documentation describes separate fan-curve and Zero RPM interfaces, but their availability depends on the GPU and driver. The CoreCtrl changelog specifically lists fan-stop and stop-temperature controls for AMD RX 7000; this does not confirm the same feature for RX 9000. If the Zero RPM toggle or manual curve is missing or does not apply on the RX 9070 XT, leave the factory automatic fan control enabled. Do not force an unsupported setting through arbitrary sysfs files.
+
+Validate the profile gradually: record the original values, change one parameter at a time, and test after each change. Check idle, the KDE desktop, Xwayland applications, games, video playback, and resume from suspend. Monitor GPU temperature and available sensors, actual power, clocks, visual artifacts, freezes, and GPU reset messages in the kernel log. If errors, artifacts, freezes, driver resets, or unusual temperatures occur, disable the last changed setting and restore the defaults.
+
 ## 12. Normal system upgrades
 
 Package installation and system upgrades require root privileges. Since the VA-API and Vulkan diagnostic commands in the previous sections were run as the regular user, open Konsole and start a root session again:
