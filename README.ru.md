@@ -23,7 +23,7 @@ Debian Personal Setup Guide — персональный проект по по�
 
 ## Текущий статус
 
-Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD и страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie) и страницу 05 по выборочному обновлению ядра Linux, Mesa и AMD graphics firmware через Trixie Backports. Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
+Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD, страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie) и страницу 05 по настройке и обновлению графического стека AMD GPU: ядра Linux, Mesa, AMD graphics firmware, VA-API и Vulkan через Trixie Backports. Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
 
 ## Практическое руководство
 
@@ -35,8 +35,8 @@ Debian Personal Setup Guide — персональный проект по по�
 - [03. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie) — English](03-SSD-NVME-EXT4.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie) — English](04-MULTIMEDIA.en.md)
-- [05. Выборочное обновление Linux kernel, Mesa и AMD firmware через Trixie Backports](05-KERNEL-MESA-BACKPORTS.ru.md)
-- [05. Selective Linux kernel, Mesa and AMD firmware updates through Trixie Backports — English](05-KERNEL-MESA-BACKPORTS.en.md)
+- [05. Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.ru.md)
+- [05. AMD GPU: configuring and updating the graphics stack on Debian 13 (Trixie) — English](05-KERNEL-MESA-BACKPORTS.en.md)
 
 ## Документы проекта
 
@@ -50,7 +50,7 @@ Debian Personal Setup Guide — персональный проект по по�
 
 ## Лицензия
 
-Оригинальные материалы проекта распространяются на условиях **GNU GPL версии 3 без автоматического разрешения использовать более поздние версии** — SPDX: `GPL-3.0-only`. Полный текст находится в файле [LICENSE](LICENSE). Сторонние материалы, если они используются на законных основаниях, остаются под своими лицензиями и условиями правообладателей.
+Оригинальные материалы проекта распространяются на условиях **GNU GPL версии 3 без автоматического разрешения использовать более поздние версии** — SPDX: \`GPL-3.0-only\`. Полный текст находится в файле [LICENSE](LICENSE). Сторонние материалы, если они используются на законных основаниях, остаются под своими лицензиями и условиями правообладателей.
 
 ## Важное замечание
 
