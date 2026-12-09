@@ -22,6 +22,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Подключение Flatpak и Flathub в Debian 13 (Trixie)](02-FLATPAK.ru.md)
 - [English edition: Setting up Flatpak and Flathub on Debian 13 (Trixie)](02-FLATPAK.en.md)
 
+## Third guide page / Третья страница руководства
+
+- [Русская редакция: Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie)](03-SSD-NVME-EXT4.ru.md)
+- [English edition: Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](03-SSD-NVME-EXT4.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
