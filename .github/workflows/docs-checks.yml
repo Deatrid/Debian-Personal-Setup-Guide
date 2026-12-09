@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - 'spdx-*'
+      - 'docs/**'
   pull_request:
     branches:
       - main

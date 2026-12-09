@@ -23,12 +23,14 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently includes page 01 on configuring official APT sources and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
 - [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
 - [01. Настройка официальных источников APT в Debian 13 (Trixie) — Russian](01-APT-SOURCES.ru.md)
+- [02. Setting up Flatpak and Flathub on Debian 13 (Trixie)](02-FLATPAK.en.md)
+- [02. Подключение Flatpak и Flathub в Debian 13 (Trixie) — Russian](02-FLATPAK.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie) — Russian](04-MULTIMEDIA.ru.md)
 

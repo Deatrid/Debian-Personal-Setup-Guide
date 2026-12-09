@@ -17,6 +17,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Настройка официальных источников APT в Debian 13 (Trixie)](01-APT-SOURCES.ru.md)
 - [English edition: Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
 
+## Second guide page / Вторая страница руководства
+
+- [Русская редакция: Подключение Flatpak и Flathub в Debian 13 (Trixie)](02-FLATPAK.ru.md)
+- [English edition: Setting up Flatpak and Flathub on Debian 13 (Trixie)](02-FLATPAK.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
