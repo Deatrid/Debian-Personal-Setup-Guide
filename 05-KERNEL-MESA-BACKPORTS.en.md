@@ -370,6 +370,12 @@ The presence of `vulkaninfo` and detection of the device confirm the basic Vulka
 
 ## 11. Normal system upgrades
 
+Package installation and system upgrades require root privileges. Since the VA-API and Vulkan diagnostic commands in the previous sections were run as the regular user, open Konsole and start a root session again:
+
+~~~bash
+su -
+~~~
+
 After configuring the Backports source and APT Preferences, refresh the indexes and run the normal upgrade:
 
 ~~~bash
