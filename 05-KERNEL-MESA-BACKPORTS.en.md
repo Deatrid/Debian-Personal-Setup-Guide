@@ -397,7 +397,7 @@ apt-cache policy corectrl
 
 CoreCtrl uses a helper process with root privileges. By default, polkit may ask for the user's password when the helper starts. The CoreCtrl project documents a polkit rule that allows the active local user in a specified group to start the helper.
 
-Do not carry over Fedora's `wheel` group to Debian. To avoid granting this permission to every system administrator, create a dedicated system group named `corectrl` and add only the intended user account to it.
+To avoid granting this permission to every system administrator, create a dedicated system group named `corectrl` and add only the intended user account to it.
 
 In the root session, specify the regular account used to log in to KDE (replace the example value with your actual username):
 
@@ -450,7 +450,7 @@ This parameter is not required to install CoreCtrl or use it normally. According
 
 The CoreCtrl project documents `amdgpu.ppfeaturemask=0xffffffff` as a way to expose additional AMD GPU controls. This overrides the mask and is not a universal recommendation for every GPU. Use it only if specific CoreCtrl controls are unavailable, you understand the implications, and you are prepared to verify system stability. Do not enable it automatically as part of the base installation.
 
-The following procedure is for systems using GRUB 2. Unlike Fedora, Debian does not use the `grubby` utility for this procedure.
+The following procedure is for systems using GRUB 2 and Debian's standard tools.
 
 In the root session, open the GRUB configuration:
 
