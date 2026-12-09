@@ -50,7 +50,7 @@ The practical guide currently includes page 01 on configuring official APT sourc
 
 ## License
 
-Original project materials are distributed under **GNU General Public License version 3 only**, without automatic permission to use later versions — SPDX: \`GPL-3.0-only\`. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
+Original project materials are distributed under **GNU General Public License version 3 only**, without automatic permission to use later versions — SPDX: `GPL-3.0-only`. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
 
 ## Important note
 
