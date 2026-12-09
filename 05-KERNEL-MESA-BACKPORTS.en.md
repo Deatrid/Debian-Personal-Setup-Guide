@@ -368,7 +368,161 @@ RADV is a Mesa user-space Vulkan driver for supported AMD GPUs based on GCN and 
 
 The presence of `vulkaninfo` and detection of the device confirm the basic Vulkan configuration, but do not replace testing the specific game or application.
 
-## 11. Normal system upgrades
+## 11. Managing an AMD GPU with CoreCtrl
+
+CoreCtrl is a graphical application for controlling computer hardware and creating application profiles. In Debian 13 Trixie, the `corectrl` package is available directly from the official Debian Stable archive. No third-party repository or Trixie Backports entry is required to install it.
+
+### 11.1. Install from Debian Stable
+
+Open Konsole and start a root session:
+
+~~~bash
+su -
+~~~
+
+Refresh the package indexes and install the package:
+
+~~~bash
+apt update
+apt install corectrl
+~~~
+
+Review the proposed dependencies and package changes before confirming. Check the available version with:
+
+~~~bash
+apt-cache policy corectrl
+~~~
+
+### 11.2. Authorize the CoreCtrl privileged helper
+
+CoreCtrl uses a helper process with root privileges. By default, polkit may ask for the user's password when the helper starts. The CoreCtrl project documents a polkit rule that allows the active local user in a specified group to start the helper.
+
+Do not carry over Fedora's `wheel` group to Debian. To avoid granting this permission to every system administrator, create a dedicated system group named `corectrl` and add only the intended user account to it.
+
+In the root session, specify the regular account used to log in to KDE (replace the example value with your actual username):
+
+~~~bash
+addgroup --system corectrl
+adduser USERNAME corectrl
+~~~
+
+Create the polkit rule:
+
+~~~bash
+cat > /etc/polkit-1/rules.d/90-corectrl.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.corectrl.helper.init" ||
+         action.id == "org.corectrl.helperkiller.init") &&
+        subject.local == true &&
+        subject.active == true &&
+        subject.isInGroup("corectrl")) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+~~~
+
+Set the file permissions:
+
+~~~bash
+chmod 644 /etc/polkit-1/rules.d/90-corectrl.rules
+~~~
+
+Leave the root session:
+
+~~~bash
+exit
+~~~
+
+Log out of the KDE session completely and log in again so the new supplementary group is included in the session. Verify group membership with:
+
+~~~bash
+id
+~~~
+
+The output should include the `corectrl` group.
+
+**Security note:** this rule allows members of the group to start the privileged CoreCtrl helper without entering a password again when the specified conditions are met. Do not add unrelated accounts to this group. If permanent authorization is not needed, do not create the rule; use the normal polkit authentication prompt instead.
+
+### 11.3. Additional AMDGPU features with ppfeaturemask
+
+This parameter is not required to install CoreCtrl or use it normally. According to the Linux kernel documentation, `amdgpu.ppfeaturemask` overrides the mask of available power-management features; the default uses the current set of stable features.
+
+The CoreCtrl project documents `amdgpu.ppfeaturemask=0xffffffff` as a way to expose additional AMD GPU controls. This overrides the mask and is not a universal recommendation for every GPU. Use it only if specific CoreCtrl controls are unavailable, you understand the implications, and you are prepared to verify system stability. Do not enable it automatically as part of the base installation.
+
+The following procedure is for systems using GRUB 2. Unlike Fedora, Debian does not use the `grubby` utility for this procedure.
+
+In the root session, open the GRUB configuration:
+
+~~~bash
+editor /etc/default/grub
+~~~
+
+Find the `GRUB_CMDLINE_LINUX_DEFAULT` line and append the parameter inside the existing quotes without removing other parameters. For example:
+
+~~~bash
+GRUB_CMDLINE_LINUX_DEFAULT="quiet amdgpu.ppfeaturemask=0xffffffff"
+~~~
+
+Do not add a second `GRUB_CMDLINE_LINUX_DEFAULT` line if one already exists. Save the file and regenerate the GRUB configuration using Debian's command:
+
+~~~bash
+update-grub
+~~~
+
+Reboot:
+
+~~~bash
+reboot
+~~~
+
+After logging in to KDE, verify that the parameter was passed to the kernel:
+
+~~~bash
+grep -o 'amdgpu.ppfeaturemask=[^ ]*' /proc/cmdline
+~~~
+
+Expected output fragment:
+
+~~~text
+amdgpu.ppfeaturemask=0xffffffff
+~~~
+
+If the parameter does not appear, do not add it repeatedly in several places. Check that the system actually boots through GRUB, that you edited the active `/etc/default/grub` setting, and that `update-grub` completed without errors.
+
+To undo the change, remove only `amdgpu.ppfeaturemask=0xffffffff` from `GRUB_CMDLINE_LINUX_DEFAULT`, run `update-grub` again, and reboot.
+
+### 11.4. Start CoreCtrl automatically in KDE Plasma
+
+KDE Plasma uses the XDG Autostart mechanism for user applications. For the current user, the file belongs in `~/.config/autostart/`. Create it as the regular KDE user, not from a root session.
+
+Leave the root session if it is still open, then run the following in the regular user's Konsole:
+
+~~~bash
+mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/org.corectrl.CoreCtrl.desktop <<'EOF'
+[Desktop Entry]
+Name=CoreCtrl
+Exec=corectrl --minimize-systray
+TryExec=corectrl
+Icon=corectrl
+Terminal=false
+Type=Application
+StartupNotify=true
+EOF
+~~~
+
+The `--minimize-systray` option starts CoreCtrl minimized to the system tray when available, or minimized to the taskbar. For a normal launch with the window open, change the `Exec` line to:
+
+~~~ini
+Exec=corectrl
+~~~
+
+A `.desktop` file in the autostart directory does not need to be made executable with `chmod +x`; it is an application launch entry processed by the desktop environment. The `X-GNOME-Autostart-enabled` key is not required by the standard XDG Autostart mechanism and is not used here.
+
+CoreCtrl should start automatically at the next KDE Plasma login. If CoreCtrl was already added through System Settings → Autostart, make sure there is not a second entry that would launch it again.
+
+## 12. Normal system upgrades
 
 Package installation and system upgrades require root privileges. Since the VA-API and Vulkan diagnostic commands in the previous sections were run as the regular user, open Konsole and start a root session again:
 
@@ -401,7 +555,7 @@ apt full-upgrade
 
 After a kernel update, reboot to start the new kernel. After a Mesa update, restart graphical applications or the user graphical session so that they load the updated libraries.
 
-## 12. Limitations and completion criteria
+## 13. Limitations and completion criteria
 
 Keep the following limitations in mind:
 
@@ -426,7 +580,7 @@ The configuration is complete when:
 - `vulkaninfo --summary` detects the expected Vulkan device, when Vulkan is used;
 - after updating and rebooting, the system runs the expected kernel.
 
-## 13. Official sources
+## 14. Official sources
 
 At the review date, Debian 13 Trixie is the current stable release, and its latest point release is 13.8. Point releases do not change the release codename and are applied through up-to-date official Debian mirrors.
 
@@ -448,6 +602,13 @@ At the review date, Debian 13 Trixie is the current stable release, and its late
 16. [APT(8), Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — behavior of `apt upgrade` and `apt full-upgrade`.
 17. [Debian Releases](https://www.debian.org/releases/) — confirmation that Debian 13 Trixie is the current stable release.
 18. [Updated Debian 13: 13.8 released](https://www.debian.org/News/2026/20261121) — Debian Project announcement of the Debian 13.8 point release on 21 November 2026.
+
+19. [Debian Packages — corectrl, Trixie Stable](https://packages.debian.org/trixie/amd64/corectrl) — availability of CoreCtrl in the official Debian Stable archive and package dependencies.
+20. [CoreCtrl — Setup](https://gitlab.com/corectrl/corectrl/-/wikis/Setup) — upstream instructions for the polkit helper and the `amdgpu.ppfeaturemask` parameter.
+21. [Linux Kernel Documentation — AMDGPU Module Parameters](https://docs.kernel.org/gpu/amdgpu/module-parameters.html) — purpose of the `ppfeaturemask` parameter and its default value.
+22. [update-grub(8), Debian Trixie](https://manpages.debian.org/trixie/grub2-common/update-grub.8.en.html) — purpose of Debian's `update-grub` command.
+23. [XDG Autostart Specification](https://specifications.freedesktop.org/autostart/latest/) — user autostart directory and processing of `.desktop` files.
+24. [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest/) — desktop entry file format and application launch keys.
 
 Package versions in Debian and Backports change. Before installing, use the local `apt-cache policy` output after a successful `apt update` rather than relying on package versions in examples or third-party instructions.
 
