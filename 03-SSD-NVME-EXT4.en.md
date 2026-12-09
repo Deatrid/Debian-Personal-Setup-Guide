@@ -25,6 +25,7 @@ All administrative commands are run in Konsole from a separate root session obta
 This page does not cover:
 
 - partitioning a new drive or resizing existing partitions;
+- describing, comparing, or configuring other filesystems;
 - configuring RAID, LUKS, LVM, or other stacked storage layers;
 - updating firmware for a specific SSD model;
 - guaranteeing a performance increase without measurements.
