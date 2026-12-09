@@ -23,7 +23,7 @@ Debian Personal Setup Guide — персональный проект по по�
 
 ## Текущий статус
 
-Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub и страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie). Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
+Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD и страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie). Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
 
 ## Практическое руководство
 
@@ -31,6 +31,8 @@ Debian Personal Setup Guide — персональный проект по по�
 - [01. Configuring official APT sources in Debian 13 (Trixie) — English](01-APT-SOURCES.en.md)
 - [02. Подключение Flatpak и Flathub в Debian 13 (Trixie)](02-FLATPAK.ru.md)
 - [02. Setting up Flatpak and Flathub on Debian 13 (Trixie) — English](02-FLATPAK.en.md)
+- [03. Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie)](03-SSD-NVME-EXT4.ru.md)
+- [03. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie) — English](03-SSD-NVME-EXT4.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie) — English](04-MULTIMEDIA.en.md)
 
