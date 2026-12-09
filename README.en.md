@@ -23,7 +23,7 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, and page 04 on extending multimedia support in Debian 13 (Trixie). Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
@@ -31,6 +31,8 @@ The practical guide currently includes page 01 on configuring official APT sourc
 - [01. Настройка официальных источников APT в Debian 13 (Trixie) — Russian](01-APT-SOURCES.ru.md)
 - [02. Setting up Flatpak and Flathub on Debian 13 (Trixie)](02-FLATPAK.en.md)
 - [02. Подключение Flatpak и Flathub в Debian 13 (Trixie) — Russian](02-FLATPAK.ru.md)
+- [03. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](03-SSD-NVME-EXT4.en.md)
+- [03. Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie) — Russian](03-SSD-NVME-EXT4.ru.md)
 - [04. Extending multimedia support in Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie) — Russian](04-MULTIMEDIA.ru.md)
 
