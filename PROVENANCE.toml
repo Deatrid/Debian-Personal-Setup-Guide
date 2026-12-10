@@ -175,7 +175,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "f3d87b62375a10d1c53795587924757f256e8ee86c1bfb792ed108e511496fcc"
+sha256 = "27bae4a7a97268274ce78683d9ceb8265bbebf9879f61b18d449d4099cf1fd93"
 
 [[files]]
 path = "08-OPENJDK.ru.md"
@@ -183,7 +183,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "fe928673db84e339e1dfc22f11e135d12b74b523b942f2f47642aeb680eb4bda"
+sha256 = "963f68e23ac89a1c4776341ea74f52028794bc016d6375f267f0200261bc4972"
 
 [[files]]
 path = "09-PC-MONITORING.en.md"
