@@ -266,6 +266,61 @@ exit
 
 Если нужна сборка именно из Debian, оставь пакет goverlay из Trixie. Если нужна более свежая upstream-версия с интеграцией в систему, используй официальный .deb по этой процедуре. Не устанавливай одновременно несколько вариантов GOverlay (APT, upstream .deb и Flatpak), чтобы не путать разные копии приложения и их настройки.
 
+### 6.2. Nightly-сборка: самая свежая разработческая версия
+
+Помимо стабильных выпусков разработчик публикует отдельную предварительную сборку **GOverlay Nightly**. Она может содержать изменения, ещё не вошедшие в стабильный выпуск, поэтому возможны ошибки и регрессии. Для обычной рабочей системы предпочтительнее стабильный релиз из подраздела 6.1.
+
+На дату проверки актуальная Nightly-сборка опубликована 9 декабря 2026 года. Для Debian amd64 в ней доступен файл **goverlay_3ad29ab53_amd64.deb**.
+
+Если требуется проверить именно эту предварительную сборку, открой root-сессию:
+
+~~~bash
+su -
+~~~
+
+Убедись, что curl установлен, затем скачай текущий файл Nightly:
+
+~~~bash
+apt update
+apt install curl ca-certificates
+cd /root
+curl --fail --location --proto '=https' --tlsv1.2 \
+    --output goverlay_3ad29ab53_amd64.deb \
+    https://github.com/benjamimgois/goverlay/releases/download/nightly/goverlay_3ad29ab53_amd64.deb
+~~~
+
+Проверь контрольную сумму именно этой сборки:
+
+~~~bash
+sha256sum --check <<'EOF'
+fc4f048f154bb4eb9c852216e6e2d33cc03472c7ef1bfe41e1ba5fe92696494b  goverlay_3ad29ab53_amd64.deb
+EOF
+~~~
+
+Продолжай только при результате:
+
+~~~text
+goverlay_3ad29ab53_amd64.deb: OK
+~~~
+
+Установи пакет:
+
+~~~bash
+apt install ./goverlay_3ad29ab53_amd64.deb
+dpkg-query -W goverlay
+~~~
+
+После проверки выйди из root-сессии:
+
+~~~bash
+exit
+~~~
+
+Запускай приложение от обычного пользователя.
+
+**Важно:** Nightly — предварительная, изменяемая сборка, а не стабильный выпуск. Имя файла и SHA-256 меняются по мере публикации новых сборок. Для следующего обновления открой [официальную страницу GOverlay Nightly](https://github.com/benjamimgois/goverlay/releases/tag/nightly), выбери актуальный .deb для amd64 и сверь опубликованную для него SHA-256. Не используй старую контрольную сумму для нового файла. Не применяй Nightly только ради номера версии на основной рабочей системе, если важнее предсказуемость и стабильность.
+
+
 ## 7. MangoJuice — альтернативный графический редактор MangoHud
 
 MangoJuice — отдельное приложение для редактирования настроек MangoHud. Его upstream-проект прямо позиционирует программу как альтернативу GOverlay для настройки MangoHud.
@@ -419,5 +474,6 @@ command -v fastfetch cpufetch btop mangohud goverlay
 16. [GOverlay — Debian package control](https://github.com/benjamimgois/goverlay/blob/3ad29ab53e98b083d9c4935cf82a78536c372919/packaging/deb/control) — зависимости официального upstream-пакета .deb.
 17. [Debian Packages — libqt6pas6 in Trixie](https://packages.debian.org/trixie/libqt6pas6) — доступность зависимости libqt6pas6 в официальном архиве Debian.
 18. [APT manual page for Debian Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — справочник интерфейса управления пакетами APT.
+19. [GOverlay — официальный Nightly-релиз](https://github.com/benjamimgois/goverlay/releases/tag/nightly) — предварительные сборки и их контрольные суммы.
 
 Debian, KDE Plasma, Flatpak, Flathub, MangoHud, GOverlay и MangoJuice являются самостоятельными проектами. Эта страница — материал Debian Personal Setup Guide, а не официальная документация этих проектов и не заявление об их одобрении.
