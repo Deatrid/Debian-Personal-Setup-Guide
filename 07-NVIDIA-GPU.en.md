@@ -685,7 +685,7 @@ Debian, NVIDIA, and the Linux Kernel are independent projects. This page is a De
 Do not perform two consecutive reboots when one is sufficient:
 
 - If `Secure Boot` is disabled, the reboot in Section 8.3 after a successful DKMS module build is sufficient.
-- If `Secure Boot` is enabled and MOK enrollment is required, skip the reboot in Section 8.3, continue to Section 9, and run `mokutil --import`. Then reboot once and confirm key enrollment in the EFI MOK Manager. This same reboot also allows the installed NVIDIA module to load.
+- If `Secure Boot` is enabled and the key is not already enrolled (check with `mokutil --test-key` in Section 9), skip the reboot in Section 8.3, run `mokutil --import`, and reboot once. Confirm key enrollment in the EFI MOK Manager. This same reboot also allows the installed NVIDIA module to load.
 - If the MOK key is already enrolled and no new import is needed, perform one reboot after completing the checks in Section 9 and before checking the driver in Section 10.
 
 For later updates that install a new kernel or NVIDIA module, reboot after the corresponding DKMS build succeeds so the module can be loaded for the active kernel. MOK enrollment and loading signed modules are documented in the [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot).
