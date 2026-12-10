@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Primary edition:** Russian  
 **Russian original:** [04. Расширение мультимедийной поддержки](04-MULTIMEDIA.ru.md)  
 **Target system:** Debian GNU/Linux 13 (Trixie) with KDE Plasma  
-**Reviewed:** 2026-12-09  
+**Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
 > This page describes installing multimedia tools, additional GStreamer plugins, and the PipeWire Bluetooth component from the official Debian 13 repositories. It does not add third-party repositories and is not a generic troubleshooting procedure for GNOME errors.
@@ -152,9 +152,7 @@ It provides a GStreamer plugin for searching for and installing audio and video 
 
 The `gstreamer1.0-packagekit` package provides a separate GStreamer plugin associated with PackageKit and on-demand codec installation by applications. It is not part of the package set listed here and is not required to install FFmpeg, the PipeWire Bluetooth plugin, or the listed GStreamer plugin sets. It is therefore not installed by this procedure.
 
-Do not automatically remove already installed PackageKit components or desktop-environment packages. When the plugin is present and appears to be related to a specific problem, identify the cause and check dependencies before removing it.
-
-Do not automatically remove PackageKit itself or desktop-environment components. If the plugin is already present and causes a specific problem, identify the cause and check dependencies before removing anything.
+Do not automatically remove PackageKit, its components, or desktop-environment packages. If the plugin is already installed and appears to be related to a specific problem, identify the cause and check dependencies first; remove it only after confirming that other packages and applications do not require it.
 
 Installing or omitting this plugin is not a universal fix for GNOME errors. Troubleshooting the desktop environment requires a specific error and its log.
 
