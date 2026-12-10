@@ -918,3 +918,15 @@ Package versions in Debian and Backports change. Before installing, use the loca
 ---
 
 Debian, the Linux Kernel and Mesa are independent projects. This page is material from Debian Personal Setup Guide and is not official documentation or an endorsement by those projects.
+
+## Applying changes and rebooting
+
+Whether a reboot is needed depends on which components APT actually installed or upgraded:
+
+- **A new Linux kernel:** reboot once after completing all steps to start running the new kernel. After logging in, check the active version with `uname -r`.
+- **Mesa and other user-space graphics libraries only:** a full system reboot is normally unnecessary. Close and relaunch applications and games that use the graphics stack. If needed, log out of KDE Plasma and log in again.
+- **An upgrade of `firmware-amd-graphics`:** a reboot is recommended after a GPU firmware update so the driver and device can be initialized again with the updated firmware files. This can be combined with the reboot required after a kernel update.
+- **Changing the GRUB parameter `amdgpu.ppfeaturemask` in Section 11.3:** a reboot is required because the parameter is passed to the kernel at boot. The `reboot` command in that section already applies all pending changes; do not perform a second reboot for the same set of updates.
+
+Do not reboot after every package. When both the kernel and GPU firmware are updated, finish the remaining steps on this page and perform one combined reboot.
+
