@@ -367,3 +367,16 @@ Technical information is checked against Debian 13 Trixie, util-linux, systemd, 
 12. [Debian package — smartmontools (Trixie)](https://packages.debian.org/trixie/smartmontools) — drive diagnostic tools in the official Debian archive.
 
 Debian, Linux, util-linux, systemd, and smartmontools are independent projects. This page is a Debian Personal Setup Guide document, not official documentation of the listed projects and not an endorsement by them.
+
+## Applying changes and rebooting
+
+A system reboot is not required for the normal workflow on this page. The `fstrim.timer` unit starts immediately when enabled with `systemctl enable --now`. Installed diagnostic utilities are also available as soon as package installation finishes.
+
+When editing `/etc/fstab`, remember:
+
+- `systemctl daemon-reload` makes systemd reload its configuration and reprocess mount and swap units;
+- this command does not, by itself, remount filesystems that are already mounted;
+- changed mount options take effect after a suitable remount of the affected filesystem or during the next boot.
+
+Do not reboot automatically just because you ran `systemctl daemon-reload`. Choose a controlled remount or a planned reboot according to the filesystem's role and the risk to the current session. See [systemd-fstab-generator(8), Debian Trixie](https://manpages.debian.org/trixie/systemd/systemd-fstab-generator.8.en.html).
+
