@@ -70,6 +70,8 @@ In Debian Stable, `nvidia-driver` is in the `non-free` component. `nvidia-open-k
 
 ## 3. Prerequisites and system checks
 
+Pages 05 (AMD GPU) and 06 (Intel Arc) are separate hardware-specific instructions, not mandatory steps for an NVIDIA system. Do not carry their AMD- or Intel-specific driver commands and APT preference rules over to an NVIDIA setup. The common Trixie Backports source may be used, but kernel selection must be assessed separately from the NVIDIA driver version.
+
 Before proceeding, make sure that:
 
 - the official APT sources have been configured according to page 01;
@@ -332,6 +334,8 @@ An empty result may simply mean that no external DKMS modules have been installe
 
 Kernel headers are not required for the graphics API itself, but they are required to build the external NVIDIA module. When updating the kernel through `Trixie Backports`, keep the kernel, its headers, and the NVIDIA module versions consistent.
 
+If APT Preferences still contains `src:linux:any` rules from the AMD or Intel Arc pages, check whether they select Linux 7.3.4 from Backports. Those rules were created for specific graphics stacks and should not automatically be carried over to an NVIDIA configuration. If the kernel Candidate is 7.3.4, do not continue with driver 550.163.01 until compatibility is officially confirmed.
+
 ## 8. Choosing and installing the NVIDIA kernel module
 
 ### 8.1. Proprietary kernel module — standard option
@@ -408,6 +412,12 @@ A reboot is required to start the system with the NVIDIA module loaded.
 ## 9. `Secure Boot` and DKMS module signing
 
 On UEFI systems with `Secure Boot` enabled, an external kernel module must have a signature trusted by the `firmware`. Modules shipped directly in Debian kernel packages are signed separately; a locally built NVIDIA DKMS module also needs a valid signature and a trusted key.
+
+If `mokutil` is not installed yet, install it from the official Debian archive:
+
+~~~bash
+apt install mokutil
+~~~
 
 Check `Secure Boot` status:
 
