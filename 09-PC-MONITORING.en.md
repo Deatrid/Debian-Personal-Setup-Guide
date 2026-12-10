@@ -37,7 +37,7 @@ Before following this procedure:
 - use Debian GNU/Linux 13 Trixie with KDE Plasma;
 - complete the first guide page — [configuring official APT sources](01-APT-SOURCES.en.md);
 - make sure APT can retrieve package indexes without errors;
-- to install MangoJuice or the Flatpak version of MangoHud, first complete [the second guide page — setting up Flatpak and Flathub](07-FLATPAK.en.md).
+- to install MangoJuice or the Flatpak version of MangoHud, first complete [the seventh guide page — setting up Flatpak and Flathub](07-FLATPAK.en.md).
 
 Open Konsole and obtain a root session:
 
