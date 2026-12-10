@@ -336,7 +336,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "650a4e3c814fbfe9237d348eee09d24273a0ffe32c00e567da229bdfaee94911"
+sha256 = "f96967a134e2ea15c5ccbb707125eb12e0bf71d8b25c0c1f600343bcee01e00d"
 
 [[files]]
 path = "scripts/check_provenance.py"
@@ -344,7 +344,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "021cdc167f245fb1401e75e890a37a08d807f9dbcb4b0c537e5f81f08da6a234"
+sha256 = "2cb81e7454378c1a5a78ac8110cc7aea61790b379b607fb318dc1166d12160aa"
 
 [[files]]
 path = "scripts/update_provenance.py"
@@ -368,4 +368,4 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "25e71359d51b5d8e1e6c7b5d92571cb0116382db402690924c7c4dc836e2cb87"
+sha256 = "544c0a012619b8d0a7b042174bc9d21e8e00245efca511622f8b00121dd87e76"
