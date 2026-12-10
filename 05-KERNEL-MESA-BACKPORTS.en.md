@@ -465,6 +465,23 @@ apt install intel-media-va-driver
 
 Install this package only when the Intel iGPU is within the listed support scope and Intel VA-API is required. Skip this step on systems without a supported Intel iGPU.
 
+**Optional Intel Media Driver full-feature build.** Intel upstream distinguishes between the Free Kernel Build and the Full Feature Build. Debian provides them as two packages: `intel-media-va-driver` from `main` is the build with free media kernels; `intel-media-va-driver-non-free` from the `non-free` component is the build with additional closed-source media-kernel binaries and a fuller set of hardware-engine features. This is not required for AMD graphics or for every Intel iGPU.
+
+If you deliberately choose the Full Feature Build, add the `non-free` component to the `Components` field of the active Debian Trixie Stable source entries (keep `main` and `non-free-firmware`), then refresh the indexes and check the package:
+
+~~~bash
+apt update
+apt-cache policy intel-media-va-driver-non-free
+~~~
+
+Install it only if you understand the licensing implications of the closed-source media kernels and specifically need this build:
+
+~~~bash
+apt install intel-media-va-driver-non-free
+~~~
+
+This guide does not enable the `non-free` component by default. Do not add it just for an AMD GPU or when the free `intel-media-va-driver` build is sufficient. After choosing a driver, inspect the actual supported profiles with `vainfo`.
+
 For Mesa on Debian Trixie, the package is:
 
 ~~~bash
@@ -893,6 +910,8 @@ At the review date, Debian 13 Trixie is the current stable release, and its late
 39. [Debian Packages — firmware-intel-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-intel-graphics) — Intel graphics firmware package in Backports.
 40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — Debian package version, GEN8+ description and listed platforms.
 41. [Intel Media Driver — Supported Platforms, intel-media-25.2.3](https://github.com/intel/media-driver/tree/intel-media-25.2.3) — upstream compatibility table for Intel GPU generations in the release corresponding to the Debian Trixie package.
+42. [Debian Packages — intel-media-va-driver-non-free, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver-non-free) — separate Full Feature Build package in the `non-free` component.
+43. [Intel Media Driver — Build Types, intel-media-25.2.3](https://github.com/intel/media-driver/blob/intel-media-25.2.3/README.md) — upstream distinction between the Free Kernel Build and Full Feature Build.
 
 Package versions in Debian and Backports change. Before installing, use the local `apt-cache policy` output after a successful `apt update` rather than relying on package versions in examples or third-party instructions.
 
