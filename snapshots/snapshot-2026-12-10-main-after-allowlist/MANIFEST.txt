@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-main-after-allowlist
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/main-after-allowlist-2026-12-10
+Source-Commit: c9e56d74cb29b61ca6521daef12d1bb806b71879
+Created-UTC: 2026-12-10T10:04:33Z
+Archive: source.tar.xz
+File-Count: 42
+Source-Branch: main
