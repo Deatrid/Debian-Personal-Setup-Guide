@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-automation-expand-archive-import-allowlist
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/automation-expand-archive-import-allowlist-2026-12-10
+Source-Commit: d51db8e1cc39349d82f69ba90dc7f220bd3d62a2
+Created-UTC: 2026-12-10T10:04:33Z
+Archive: source.tar.xz
+File-Count: 42
+Source-Branch: automation/expand-archive-import-allowlist
