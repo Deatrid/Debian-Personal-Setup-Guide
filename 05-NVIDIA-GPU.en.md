@@ -366,6 +366,10 @@ apt install nvidia-driver nvidia-smi
 
 ### 8.2. NVIDIA open kernel module — alternative option
 
+**Blocking limitation for the currently published Debian packages (checked 10 December 2026).** Do not install the option below using the current Trixie Stable or Trixie Backports candidates. The `nvidia-open-kernel-dkms` versions `550.163.01-2` (Stable) and `550.163.01-4~bpo13+1` (Backports) are among the versions affected by Debian bug [#1143204](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1143204): the DKMS build fails against `6.12.100+deb13-amd64` because of the `pci_resize_resource` API change. This can leave kernel packages unconfigured and cause an APT/DPKG upgrade to fail.
+
+The fix was uploaded in source package `nvidia-open-gpu-kernel-modules` version `550.163.01-4.1` (Debian Unstable), but the Trixie Stable and Trixie Backports package pages still list the affected versions as of this review. Therefore, **skip installation of `nvidia-open-kernel-dkms`** until `apt-cache policy nvidia-open-kernel-dkms` offers the fixed build from an archive appropriate for the system. Do not add Unstable solely to obtain this fix. This limitation applies specifically to the open DKMS module; it is not evidence that the proprietary `nvidia-kernel-dkms` has the same defect.
+
 NVIDIA provides an open kernel-module implementation for GPUs based on **Turing and newer** architectures. It is not intended for Maxwell, Pascal, or Volta GPUs.
 
 It is important to distinguish the two parts of the driver:
@@ -608,7 +612,7 @@ Keep the following limitations in mind:
 - At the review date, the official `nvidia-driver` package for Trixie and `Trixie Backports` is based on upstream branch 550.163.01. GPU support must be checked against NVIDIA's official list for that exact version.
 - Support for a newly released GPU cannot be inferred from support for an earlier generation or a similarly named product.
 - The proprietary and open kernel-module variants are mutually exclusive. Do not install both DKMS packages at the same time.
-- NVIDIA's open kernel module is available for Turing and newer; user-space driver libraries remain binary. For version 550.163.01, Debian reports that open-module builds have been tested only up to Linux 6.18.
+- NVIDIA's open kernel module targets Turing and newer, but the currently published `nvidia-open-kernel-dkms` versions in Trixie Stable/Backports are affected by Debian bug #1143204 on Linux 6.12.100+deb13; see the blocking warning in Section 8.2. The fixed 550.163.01-4.1 version was uploaded to Unstable and must become available from an archive suitable for the system before using this option.
 - DKMS builds depend on matching kernel headers. After switching to another kernel, the module must be built for that kernel.
 - When `Secure Boot` is enabled, the DKMS module must be signed by a key trusted by the `firmware`. Do not disable `Secure Boot` merely to bypass an error.
 - `GSP` `firmware` is a separate `firmware` package; it is not CPU microcode.
@@ -675,6 +679,7 @@ At the review date, the current Debian Stable release is Debian 13 Trixie, point
 24. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — external module builds, signing, and MOK enrollment.
 25. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — Secure Boot, MOK, and DKMS module signing on Debian.
 26. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — Machine Owner Key management utility.
+27. [Debian Bug #1143204 — nvidia-open-kernel-dkms fails with Linux 6.12.100](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1143204) — affected Stable/Backports versions and the 550.163.01-4.1 fix.
 
 ---
 
