@@ -444,7 +444,6 @@ def check_document_language_routing(paths: list[str], root: Path) -> None:
 
 def check_markdown(paths: list[str], root: Path | None = None) -> None:
     root = ROOT if root is None else root
-    root_resolved = root.resolve()
 
     for path in paths:
         if Path(path).suffix.lower() != ".md":

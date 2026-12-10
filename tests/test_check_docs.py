@@ -256,7 +256,7 @@ class MarkdownTests(unittest.TestCase):
             (parent / "outside.md").write_text("# Outside\n", encoding="utf-8")
             self.write(root, "guide.md", "# Guide\n\n[Outside](../outside.md)\n")
             errors = self.scan(root)
-            self.assertTrue(any("local link escapes repository" in error for error in errors))
+            self.assertTrue(any("path escapes the repository" in error for error in errors))
 
     def test_links_inside_fenced_examples_are_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
