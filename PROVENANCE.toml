@@ -363,17 +363,17 @@ origin = "created-for-project"
 sha256 = "17e3b486b3335e01311bb7898287c04c7e643767399286b09f27950247e8437b"
 
 [[files]]
-path = "tests/test_workflow_guards.py"
-classification = "project-original"
-copyright = ["2026 Deatrid"]
-license = "GPL-3.0-only"
-origin = "created-for-project"
-sha256 = "fb400cf5b81a72c16a3bd8935652d77df3c0e87a5f9091e571c761312046a444"
-
-[[files]]
 path = "tests/test_provenance.py"
 classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
 sha256 = "98efb5be90625d0ad160fcfcc780e0b70fdf0d124c0aaf1566a567a7f0f92cf1"
+
+[[files]]
+path = "tests/test_workflow_guards.py"
+classification = "project-original"
+copyright = ["2026 Deatrid"]
+license = "GPL-3.0-only"
+origin = "created-for-project"
+sha256 = "fb400cf5b81a72c16a3bd8935652d77df3c0e87a5f9091e571c761312046a444"
