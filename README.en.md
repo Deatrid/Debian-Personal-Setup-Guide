@@ -23,7 +23,7 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently contains pages 01–09 for Debian 13 Trixie: configuring official APT sources, setting up Flatpak and Flathub, maintaining ext4 on an NVMe SSD, extending multimedia support, configuring AMD, discrete Intel Arc, and NVIDIA graphics stacks, installing and selecting OpenJDK versions, and monitoring PC resources and gaming performance with Fastfetch, CPUFetch, btop, and MangoHud. Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently contains pages 01–09 for Debian 13 Trixie: configuring official APT sources, maintaining ext4 on an NVMe SSD, configuring AMD, discrete Intel Arc, and NVIDIA graphics stacks, extending multimedia support, setting up Flatpak and Flathub, installing and selecting OpenJDK versions, and monitoring PC resources and gaming performance with Fastfetch, CPUFetch, btop, and MangoHud. Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
