@@ -26,7 +26,8 @@ The following parts of the graphics stack are covered:
 - Mesa user-space graphics components;
 - VA-API for hardware-accelerated video decoding and other supported video-processing operations;
 - Vulkan through Mesa drivers, including RADV;
-- selective updates of these components through the official Trixie Backports archive.
+- selective updates of these components through the official Trixie Backports archive;
+- use of Intel or AMD integrated graphics alongside a discrete AMD GPU, including per-application GPU selection.
 
 This procedure targets Debian 13 amd64 and modern AMD GPUs supported by the `amdgpu` kernel driver. The Linux Kernel documentation describes support for GCN, RDNA and CDNA families. Older AMD models may use a different driver, such as `radeon`; therefore, verify the driver actually bound to the hardware.
 
@@ -413,7 +414,13 @@ To inspect Vulkan:
 switcherooctl launch --gpu=1 vulkaninfo --summary
 ~~~
 
-Here, `1` is only an example: use the identifier shown by your own `switcherooctl list` output. `glxinfo` is provided by the `mesa-utils` package; `vulkaninfo` is provided by `vulkan-tools`, installed in section 10.
+Here, `1` is only an example: use the identifier shown by your own `switcherooctl list` output. `glxinfo` is provided by the `mesa-utils` package. If it is missing, install the package in a root session:
+
+~~~bash
+apt install mesa-utils
+~~~
+
+`vulkaninfo` is provided by `vulkan-tools`, installed in section 10.
 
 **Important note about the default GPU.** Debian's package description states that `switcheroo-control` is intended to use the integrated GPU by default on systems with both integrated and discrete graphics, to save power, while allowing individual applications to run on the discrete GPU. This component is therefore optional and is primarily intended for hybrid laptops and similar configurations. On a desktop where the monitor is connected directly to the discrete graphics card, do not install it automatically: first identify the default GPU and verify the actual renderer.
 
