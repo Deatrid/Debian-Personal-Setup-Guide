@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-main-after-archive-infrastructure
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/main-after-archive-infrastructure-2026-12-10
+Source-Commit: b8502ab27249e2bbfbee760d776c36e7b21471a8
+Created-UTC: 2026-12-10T09:26:26Z
+Archive: source.tar.xz
+File-Count: 42
+Source-Branch: main

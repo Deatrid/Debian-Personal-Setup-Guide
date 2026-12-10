@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-automation-fix-stale-archive-artifact-import
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/automation-fix-stale-archive-artifact-import-2026-12-10
+Source-Commit: 470585077b86301ddcad8348de390e815f097347
+Created-UTC: 2026-12-10T09:26:26Z
+Archive: source.tar.xz
+File-Count: 42
+Source-Branch: automation/fix-stale-archive-artifact-import

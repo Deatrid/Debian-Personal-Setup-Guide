@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-automation-archive-artifact-staging
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/automation-archive-artifact-staging-2026-12-10
+Source-Commit: 871e796d4082bbcebfa71a7e7f6a3204eae64e8c
+Created-UTC: 2026-12-10T09:26:26Z
+Archive: source.tar.xz
+File-Count: 41
+Source-Branch: automation/archive-artifact-staging
