@@ -13,7 +13,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Дата проверки:** 2026-12-10  
 **Лицензия:** GPL-3.0-only
 
-> Эта страница описывает установку утилит для получения сведений об аппаратном обеспечении, мониторинга ресурсов системы и отображения игровых показателей. Основные программы устанавливаются из официального архива Debian 13 Trixie. В качестве дополнительного графического редактора конфигурации MangoHud рассматривается MangoJuice из Flathub.
+> Эта страница описывает установку утилит для получения сведений об аппаратном обеспечении, мониторинга ресурсов системы и отображения игровых показателей. Основные утилиты и MangoHud устанавливаются из официального архива Debian 13 Trixie. Для GOverlay описаны как пакет Debian, так и необязательная установка более свежего upstream-релиза. В качестве альтернативного графического редактора конфигурации MangoHud рассматривается MangoJuice из Flathub.
 
 ## 1. Назначение и границы применения
 
@@ -383,7 +383,8 @@ command -v fastfetch cpufetch btop mangohud goverlay
 
 Настройка считается завершённой, если:
 
-- пакеты Fastfetch, CPUFetch, btop, MangoHud и GOverlay установлены из официального архива Debian Trixie;
+- Fastfetch, CPUFetch, btop и MangoHud установлены из официального архива Debian Trixie;
+- GOverlay установлен либо из архива Debian, либо из официального upstream-релиза после проверки SHA-256;
 - Fastfetch и CPUFetch выводят сведения о системе и процессоре;
 - btop запускается и отображает системную нагрузку;
 - MangoHud запускается с выбранной игрой или приложением;
@@ -413,5 +414,9 @@ command -v fastfetch cpufetch btop mangohud goverlay
 11. [MangoJuice — официальный репозиторий](https://github.com/radiolamp/mangojuice) — назначение приложения и его позиционирование как альтернативы GOverlay.
 12. [MangoJuice — Flathub](https://flathub.org/en/apps/io.github.radiolamp.mangojuice) — карточка приложения и его Flatpak ID.
 13. [Flatpak Command Reference](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) — параметры системной установки `--system` и пользовательского переопределения `--user`.
+14. [GOverlay — официальный выпуск 2.0](https://github.com/benjamimgois/goverlay/releases/tag/2.0) — upstream-релиз от 24 ноября 2026 года и опубликованные сборки для amd64 и aarch64.
+15. [GitHub API — метаданные последнего выпуска GOverlay](https://api.github.com/repos/benjamimgois/goverlay/releases/latest) — сведения о последней версии, имена файлов и SHA-256 опубликованных ресурсов.
+16. [GOverlay — Debian package control](https://github.com/benjamimgois/goverlay/blob/3ad29ab53e98b083d9c4935cf82a78536c372919/packaging/deb/control) — зависимости официального upstream-пакета .deb.
+17. [Debian Packages — libqt6pas6 in Trixie](https://packages.debian.org/trixie/libqt6pas6) — доступность зависимости libqt6pas6 в официальном архиве Debian.
 
 Debian, KDE Plasma, Flatpak, Flathub, MangoHud, GOverlay и MangoJuice являются самостоятельными проектами. Эта страница — материал Debian Personal Setup Guide, а не официальная документация этих проектов и не заявление об их одобрении.
