@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Основная редакция:** русская  
 **Английский перевод:** [01. Configuring official APT sources](01-APT-SOURCES.en.md)  
 **Целевая система:** Debian GNU/Linux 13 (Trixie)  
-**Дата проверки:** 2026-12-09  
+**Дата проверки:** 2026-12-10  
 **Лицензия:** GPL-3.0-only
 
 > Это первая практическая страница руководства. Она предназначена для свежей установки Debian 13 Trixie и описывает подключение официальных сетевых архивов Debian. Это не инструкция по обновлению Debian 12 до Debian 13.
@@ -103,17 +103,22 @@ SPDX-License-Identifier: GPL-3.0-only
 
 ### 4.1. Резервная копия
 
-Создай резервные копии исходных файлов, если они существуют:
+Создай резервную копию текущей конфигурации APT. В ней сохраняются `/etc/apt/sources.list` (если файл существует) и весь каталог `/etc/apt/sources.list.d` со всеми файлами `.list` и `.sources`:
 
-    BACKUP_SUFFIX="$(date +%Y%m%d-%H%M%S)"
-    for FILE in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do
-        if [ -f "$FILE" ]; then
-            cp -a "$FILE" "$FILE.bak.$BACKUP_SUFFIX"
-            printf 'Резервная копия: %s\n' "$FILE.bak.$BACKUP_SUFFIX"
-        fi
-    done
+    BACKUP_DIR="/root/apt-sources-backup-$(date +%Y%m%d-%H%M%S)"
+    install -d -m 700 "$BACKUP_DIR"
 
-Резервная копия создаётся рядом с исходным файлом. Не удаляй её до проверки новой конфигурации.
+    if [ -f /etc/apt/sources.list ]; then
+        cp -a /etc/apt/sources.list "$BACKUP_DIR/"
+    fi
+
+    if [ -d /etc/apt/sources.list.d ]; then
+        cp -a /etc/apt/sources.list.d "$BACKUP_DIR/"
+    fi
+
+    printf '%s\n' "$BACKUP_DIR"
+
+Резервная копия находится в каталоге под `/root` и сохраняет также дополнительные источники с нестандартными именами. Не удаляй её до проверки новой конфигурации.
 
 ### 4.2. Отключение записи CD-ROM
 
