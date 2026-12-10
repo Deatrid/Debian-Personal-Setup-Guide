@@ -44,10 +44,12 @@ Debian Personal Setup Guide — персональный проект по по�
 
 - [07. Настройка графического стека дискретных NVIDIA GPU в Debian 13 (Trixie)](07-NVIDIA-GPU.ru.md)
 - [07. NVIDIA discrete GPU graphics stack on Debian 13 (Trixie) — English](07-NVIDIA-GPU.en.md)
-
-## Документы проекта
 - [08. Установка и выбор версий OpenJDK в Debian 13 (Trixie)](08-OPENJDK.ru.md)
 - [08. Installing and selecting OpenJDK versions on Debian 13 (Trixie) — English](08-OPENJDK.en.md)
+- [09. Мониторинг ресурсов ПК и игровой производительности в Debian 13 (Trixie)](09-PC-MONITORING.ru.md)
+- [09. Monitoring PC resources and gaming performance on Debian 13 (Trixie) — English](09-PC-MONITORING.en.md)
+
+## Документы проекта
 
 
 
