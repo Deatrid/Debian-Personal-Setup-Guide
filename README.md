@@ -19,34 +19,33 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 
 ## Second guide page / Вторая страница руководства
 
-- [Русская редакция: Подключение Flatpak и Flathub в Debian 13 (Trixie)](02-FLATPAK.ru.md)
-- [English edition: Setting up Flatpak and Flathub on Debian 13 (Trixie)](02-FLATPAK.en.md)
+- [Русская редакция: Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie)](02-SSD-NVME-EXT4.ru.md)
+- [English edition: Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](02-SSD-NVME-EXT4.en.md)
 
 ## Third guide page / Третья страница руководства
 
-- [Русская редакция: Оптимизация и обслуживание ext4 на NVMe SSD в Debian 13 (Trixie)](03-SSD-NVME-EXT4.ru.md)
-- [English edition: Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](03-SSD-NVME-EXT4.en.md)
+- [Русская редакция: Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](03-AMD-GPU-KERNEL-MESA-BACKPORTS.ru.md)
+- [English edition: AMD GPU: configuring and updating the graphics stack on Debian 13 (Trixie)](03-AMD-GPU-KERNEL-MESA-BACKPORTS.en.md)
 
 ## Fourth guide page / Четвёртая страница руководства
 
-- [Русская редакция: Расширение мультимедийной поддержки Debian 13 (Trixie)](04-MULTIMEDIA.ru.md)
-- [English edition: Extending multimedia support on Debian 13 (Trixie)](04-MULTIMEDIA.en.md)
+- [Русская редакция: Настройка графического стека дискретных Intel Arc GPU в Debian 13 (Trixie)](04-INTEL-ARC-GPU.ru.md)
+- [English edition: Intel Arc discrete GPU graphics stack on Debian 13 (Trixie)](04-INTEL-ARC-GPU.en.md)
 
 ## Fifth guide page / Пятая страница руководства
 
-- [Русская редакция: Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.ru.md)
-- [English edition: AMD GPU graphics stack on Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.en.md)
-
+- [Русская редакция: Настройка графического стека дискретных NVIDIA GPU в Debian 13 (Trixie)](05-NVIDIA-GPU.ru.md)
+- [English edition: NVIDIA discrete GPU graphics stack on Debian 13 (Trixie)](05-NVIDIA-GPU.en.md)
 
 ## Sixth guide page / Шестая страница руководства
 
-- [Русская редакция: Настройка графического стека дискретных Intel Arc GPU в Debian 13 (Trixie)](06-INTEL-ARC-GPU.ru.md)
-- [English edition: Intel Arc discrete GPU graphics stack on Debian 13 (Trixie)](06-INTEL-ARC-GPU.en.md)
+- [Русская редакция: Расширение мультимедийной поддержки Debian 13 (Trixie)](06-MULTIMEDIA.ru.md)
+- [English edition: Extending multimedia support on Debian 13 (Trixie)](06-MULTIMEDIA.en.md)
 
 ## Seventh guide page / Седьмая страница руководства
 
-- [Русская редакция: Настройка графического стека дискретных NVIDIA GPU в Debian 13 (Trixie)](07-NVIDIA-GPU.ru.md)
-- [English edition: NVIDIA discrete GPU graphics stack on Debian 13 (Trixie)](07-NVIDIA-GPU.en.md)
+- [Русская редакция: Подключение Flatpak и Flathub в Debian 13 (Trixie)](07-FLATPAK.ru.md)
+- [English edition: Setting up Flatpak and Flathub on Debian 13 (Trixie)](07-FLATPAK.en.md)
 
 ## Eighth guide page / Восьмая страница руководства
 
