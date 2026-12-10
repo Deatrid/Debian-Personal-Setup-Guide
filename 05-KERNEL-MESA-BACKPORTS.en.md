@@ -13,7 +13,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
-> This page covers the native AMD graphics stack on Debian 13: the `amdgpu` kernel driver, AMD firmware, Mesa libraries, VA-API and Vulkan. The official Trixie Backports archive is used to selectively obtain newer kernel, Mesa and AMD graphics firmware packages. No third-party repositories are required.
+> This page covers the native AMD graphics stack on Debian 13: the `amdgpu` kernel driver, AMD firmware, Mesa libraries, VA-API and Vulkan; it also discusses Intel integrated graphics in hybrid systems. The official Trixie Backports archive is used to selectively obtain newer kernel, Mesa and AMD and, where applicable, Intel graphics firmware packages. No third-party repositories are required.
 
 ## 1. Purpose and scope
 
@@ -41,7 +41,7 @@ The main part of this page configures the standard graphics stack and does not p
 | Layer | Debian package or project component | Purpose |
 |---|---|---|
 | Kernel driver | `amdgpu` | Manages supported AMD GPUs at the Linux kernel level. It is a kernel module, not a separate Mesa user-space package. |
-| Kernel | `linux-image-amd64`, `linux-modules-amd64` | Kernel and module metapackages for amd64. |
+| Kernel and modules | `linux-image-amd64`, `linux-modules-amd64` | `linux-image-amd64` is the amd64 kernel metapackage in Stable and Backports; the separate `linux-modules-amd64` module metapackage is used in Trixie Backports. |
 | AMD firmware | `firmware-amd-graphics` | Binary firmware for AMD/ATI graphics and NPU devices supported by the relevant drivers. |
 | Intel firmware (optional) | `firmware-intel-graphics` | Binary firmware for supported Intel integrated GPUs and IPUs. |
 | Graphics libraries | Mesa | User-space implementations of graphics APIs and drivers used by applications and the desktop environment. |
@@ -456,7 +456,7 @@ su -
 
 VA-API is a hardware-acceleration interface for video processing on Linux. Available operations and profiles depend on the GPU model, the generation of its video engine, the kernel, firmware, Mesa version and the application being used.
 
-For a supported Intel iGPU, you can additionally install the `intel-media-va-driver` package. Debian's package description lists Broadwell, Skylake, Broxton, Apollo Lake, Kaby Lake, Coffee Lake, Whiskey Lake, Cannon Lake and Ice Lake platforms. Do not treat the GEN8+ label as a guarantee that every newer or older model is supported: check the exact platform and the actual `vainfo` output.
+For an Intel iGPU that requires VA-API, Debian provides the `intel-media-va-driver` package. The Debian package page describes it as a driver for Intel GEN8+ graphics and lists several platforms, including Broadwell through Ice Lake. The Intel Media Driver upstream platform table is broader and includes Tiger Lake, Rocket Lake and Alder Lake. Do not infer support from the GEN8+ label alone: check the upstream table for the installed version and inspect the actual profiles with `vainfo`.
 
 ~~~bash
 apt-cache policy intel-media-va-driver
@@ -506,7 +506,7 @@ Successful `vainfo` output confirms that VA-API is available through the selecte
 
 ## 10. Checking Vulkan
 
-The `mesa-vulkan-drivers` package installs Mesa's Vulkan drivers, and `vulkan-tools` provides the `vulkaninfo` command. Both packages must be installed in the root session in section 7.4, before running `exit` in the VA-API section.
+The `mesa-vulkan-drivers` package installs Mesa's Vulkan drivers, and `vulkan-tools` provides the `vulkaninfo` command. These packages are installed with root privileges in section 7.4. If they are already installed, there is no need to install them again. Run `vulkaninfo` as the regular KDE user after leaving the root session.
 
 Run `vulkaninfo` as the regular user, not from the root session:
 
@@ -891,7 +891,8 @@ At the review date, Debian 13 Trixie is the current stable release, and its late
 37. [Debian Packages — mesa-vulkan-drivers file list, Trixie amd64](https://packages.debian.org/trixie/amd64/mesa-vulkan-drivers/filelist) — Intel and Radeon Vulkan ICDs in the same package.
 38. [Debian Packages — firmware-intel-graphics, Trixie](https://packages.debian.org/trixie/amd64/firmware-intel-graphics) — firmware for Intel iGPUs and IPUs supported by i915/xe and the listed drivers.
 39. [Debian Packages — firmware-intel-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-intel-graphics) — Intel graphics firmware package in Backports.
-40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — VA-API driver for supported Intel Gen8+ graphics.
+40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — Debian package version, GEN8+ description and listed platforms.
+41. [Intel Media Driver — Supported Platforms](https://github.com/intel/media-driver) — upstream compatibility table for Intel GPU generations, including Tiger Lake, Rocket Lake and Alder Lake.
 
 Package versions in Debian and Backports change. Before installing, use the local `apt-cache policy` output after a successful `apt update` rather than relying on package versions in examples or third-party instructions.
 
