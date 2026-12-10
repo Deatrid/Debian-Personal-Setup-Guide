@@ -92,10 +92,29 @@ jobs:
               item for item in pull_requests
               if item["base"]["ref"] == "archives"
               and item["head"]["ref"] == branch
-              and item["head"]["sha"] == head_sha
+              and item["head"]["repo"]["full_name"] == repository
           ]
           if len(matching) != 1:
               raise SystemExit("No unique open archive PR matches this workflow run.")
+
+          current_pr_head = matching[0]["head"]["sha"]
+          if subprocess.run(
+              ["git", "merge-base", "--is-ancestor", head_sha, current_pr_head],
+              check=False,
+          ).returncode != 0:
+              raise SystemExit("Artifact workflow commit is not an ancestor of the current PR head.")
+
+          changed_inputs = subprocess.run(
+              [
+                  "git", "diff", "--quiet", f"{head_sha}..{current_pr_head}", "--",
+                  "scripts/build_snapshots.py", "snapshots/*/MANIFEST.txt",
+              ],
+              check=False,
+          )
+          if changed_inputs.returncode != 0:
+              raise SystemExit(
+                  "Snapshot manifests or archive builder changed after the artifact was built."
+              )
 
           directories = {
               "snapshot-2026-12-10-main",
