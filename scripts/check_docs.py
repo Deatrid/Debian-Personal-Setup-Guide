@@ -42,6 +42,8 @@ REQUIRED = {
     "SPDX_POLICY.ru.md", "SPDX_POLICY.en.md",
     "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md",
     "QUALITY_ASSURANCE.ru.md", "QUALITY_ASSURANCE.en.md", POLICY,
+    "PROVENANCE.toml", "scripts/check_provenance.py", "scripts/update_provenance.py",
+    "tests/test_provenance.py",
 } | REQUIRED_GUIDE_DOCUMENTS
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}

@@ -62,13 +62,14 @@ Do not follow guides for different GPU vendors as consecutive setup steps. Choos
 - [Practical Verification Register](GUIDE_VERIFICATION_STATUS.en.md)
 - [Project Principles](PROJECT_PRINCIPLES.en.md)
 - [SPDX Marking Policy](SPDX_POLICY.en.md)
+- [File Provenance and Integrity Register](PROVENANCE.toml)
 - [CI Trust Model](CI_TRUST_MODEL.en.md)
 - [Guide Quality Assurance](QUALITY_ASSURANCE.en.md)
 - [GNU GPL v3 license text](LICENSE)
 
 ## License
 
-Original project materials are distributed under **GNU General Public License version 3 only**, without automatic permission to use later versions — SPDX: `GPL-3.0-only`. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
+Original project materials are distributed under **GNU General Public License version 3 only**, without automatic permission to use later versions — SPDX: <code>GPL-3.0-only</code>. The complete license text is in [LICENSE](LICENSE). Third-party materials, where lawfully used, remain subject to their own licenses and rights-holder terms.
 
 ## Important note
 

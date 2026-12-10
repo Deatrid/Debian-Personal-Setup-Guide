@@ -58,6 +58,9 @@ jobs:
       - name: Validate documentation and SPDX metadata
         run: .venv/bin/python scripts/check_docs.py
 
+      - name: Validate provenance metadata and SHA-256 digests
+        run: .venv/bin/python scripts/check_provenance.py
+
   required-check:
     name: Validate project documentation
     if: ${{ always() }}
