@@ -38,9 +38,9 @@ At the review date, the Debian Packages Java section for Trixie lists the follow
 
 | Version | Debian package | Status in Trixie |
 |---|---|---|
-| OpenJDK 8 | `openjdk-8-jdk` | Not published in current Stable |
-| OpenJDK 11 | `openjdk-11-jdk` | Not published in current Stable |
-| OpenJDK 17 | `openjdk-17-jdk` | Not published in current Stable |
+| OpenJDK 8 | `openjdk-8-jdk` | Not published in Trixie; available in Sid (Unstable) |
+| OpenJDK 11 | `openjdk-11-jdk` | Not published in Trixie; available in Bullseye and Sid |
+| OpenJDK 17 | `openjdk-17-jdk` | Not published in Trixie; available in Bookworm and Sid |
 | OpenJDK 21 | `openjdk-21-jdk` | Available; the default JDK version |
 | OpenJDK 25 | `openjdk-25-jdk` | Available in the official security archive |
 
@@ -48,7 +48,7 @@ In Trixie, the `default-jdk` package depends on `openjdk-21-jdk`. Therefore, ins
 
 OpenJDK 25 is also listed in the official Trixie package catalogue. Its package page identifies the source as `security`, so correctly configured Stable and Trixie Security sources are sufficient. There is no need to add Backports or Debian Testing to install OpenJDK 25.
 
-Other Debian releases contain different generations: for example, `openjdk-17-jdk` is published for Bookworm, while `openjdk-11-jdk` is published for Bullseye. These packages should not be treated as ready for installation on Trixie simply by adding an older release to the APT sources.
+Other Debian branches and releases also provide additional generations: `openjdk-8-jdk`, `openjdk-11-jdk`, and `openjdk-17-jdk` are published in Sid (Unstable); OpenJDK 17 is also available in Bookworm, and OpenJDK 11 in Bullseye. This shows that these packages exist in the Debian ecosystem, but it does not mean they can be safely installed on Trixie. Do not add Sid, Bookworm, or Bullseye to a Stable workstation's APT sources for a single JDK: this can pull libraries and other dependencies from a different branch.
 
 ## 3. Prerequisites and system checks
 
@@ -253,17 +253,17 @@ The `java` and `javac` versions should correspond to the selected JDK installati
 
 ## 8. OpenJDK 8, 11, and 17: Trixie limitations
 
-The current Debian 13 Trixie release does not publish the `openjdk-8-jdk`, `openjdk-11-jdk`, or `openjdk-17-jdk` packages in its Java package section. Debian Packages lists OpenJDK 17 for Bookworm and OpenJDK 11 for Bullseye, which are different Debian releases.
+Debian 13 Trixie does not publish the `openjdk-8-jdk`, `openjdk-11-jdk`, or `openjdk-17-jdk` packages. Debian does publish these JDKs in Sid (Unstable), while OpenJDK 17 and 11 are also available in the older Bookworm and Bullseye releases respectively.
 
 Do not add Bookworm or Bullseye to Trixie's APT sources for these packages. Mixing releases can cause APT to select incompatible libraries and update other system components. `apt -t bookworm install ...`, or a similar command, does not turn a package from an earlier release into one built for Trixie.
 
-When an older JDK is needed for application compatibility testing, use a separate test environment running the corresponding Debian release. For OpenJDK 8, first check separately whether the package is available in a suitable Debian archive and whether that release is still supported; this guide does not recommend adding obsolete archives to a Trixie workstation.
+OpenJDK 8 can be found in Sid (Unstable), but Sid is a development branch, not a source for selectively installing individual packages on Trixie Stable. For older-application compatibility tests, use a separate virtual machine with a suitable Debian release or an isolated Sid test installation. Do not add Sid to a Trixie workstation.
 
 ## 9. Debian Testing and test OpenJDK builds
 
 Debian Testing is a separate development branch for the next Debian release, not an additional repository containing one test Java version for Stable.
 
-At the review date, the current Testing branch is called Forky. Its `openjdk-25-jdk` package page shows version `25.0.5~7ea-1`. This is a separate Testing build; do not confuse it with the OpenJDK 25 version published for Trixie Stable Security.
+At the review date, the current Testing branch is called Forky. For the amd64 architecture, the official `openjdk-25-jdk` package page shows version `25.0.5+8-1`. This is a Testing package, distinct from the updated OpenJDK 25 version in Trixie Stable Security. Testing may contain builds for other architectures with different versions; check the entry for your system architecture.
 
 Do not add `testing` or `forky` to the APT sources of an installed Trixie system just to test a JDK. When a package from Testing needs to be evaluated, do so in a separate virtual machine or another isolated Debian Testing installation. Do not use Testing as a source for normal installations on a Stable workstation.
 
@@ -305,9 +305,12 @@ This page does not add third-party repositories, use third-party JDK installers,
 - [Debian Packages — openjdk-21-jdk in Trixie](https://packages.debian.org/trixie/openjdk-21-jdk)
 - [Debian Packages — openjdk-25-jdk in Trixie](https://packages.debian.org/trixie/openjdk-25-jdk)
 - [Debian Packages — default-jdk in Trixie](https://packages.debian.org/trixie/default-jdk)
+- [Debian Packages — openjdk-8-jdk in Sid (Unstable)](https://packages.debian.org/sid/amd64/openjdk-8-jdk)
+- [Debian Packages — openjdk-11-jdk in Sid (Unstable)](https://packages.debian.org/sid/amd64/openjdk-11-jdk)
+- [Debian Packages — openjdk-17-jdk in Sid (Unstable)](https://packages.debian.org/sid/amd64/openjdk-17-jdk)
 - [Debian Packages — openjdk-17-jdk in Bookworm](https://packages.debian.org/bookworm/openjdk-17-jdk)
 - [Debian Packages — openjdk-11-jdk in Bullseye](https://packages.debian.org/bullseye/openjdk-11-jdk)
-- [Debian Packages — openjdk-25-jdk in Testing (Forky)](https://packages.debian.org/testing/openjdk-25-jdk)
+- [Debian Packages — openjdk-25-jdk in Testing (Forky, amd64)](https://packages.debian.org/forky/amd64/openjdk-25-jdk)
 
 ### Java and APT management tools
 
