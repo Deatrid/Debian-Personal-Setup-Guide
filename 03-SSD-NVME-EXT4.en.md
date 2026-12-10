@@ -11,7 +11,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Target system:** Debian GNU/Linux 13 (Trixie) with KDE Plasma  
 **Storage device:** NVMe SSD in the M.2 form factor  
 **Filesystem:** ext4  
-**Reviewed:** 2026-12-09  
+**Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
 > This is the third practical page of the guide. It targets an existing Debian 13 Trixie installation with ext4 on an NVMe SSD. Its purpose is to inspect the configuration, enable suitable drive maintenance, and avoid settings that have no demonstrated benefit or alter data-safety guarantees.
