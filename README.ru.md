@@ -23,7 +23,7 @@ Debian Personal Setup Guide — персональный проект по по�
 
 ## Текущий статус
 
-Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD, страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie) и страницу 05 по настройке и обновлению графического стека AMD GPU: ядра Linux, Mesa, AMD graphics firmware, VA-API и Vulkan через Trixie Backports, а также страницу 06 по настройке графического стека дискретных Intel Arc GPU: драйверов ядра, Intel graphics firmware, Mesa, Vulkan и VA-API. Страница 07 посвящена графическому стеку дискретных NVIDIA GPU: пакетам nvidia-driver, DKMS-модулям, GSP firmware, Secure Boot и PRIME Render Offload. Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
+Практическое руководство включает страницу 01 по настройке официальных источников APT, страницу 02 по подключению Flatpak и Flathub, страницу 03 по обслуживанию ext4 на NVMe SSD, страницу 04 по расширению мультимедийной поддержки Debian 13 (Trixie) и страницу 05 по настройке и обновлению графического стека AMD GPU: ядра Linux, Mesa, AMD graphics firmware, VA-API и Vulkan через Trixie Backports, а также страницу 06 по настройке графического стека дискретных Intel Arc GPU: драйверов ядра, Intel graphics firmware, Mesa, Vulkan и VA-API. Страница 07 посвящена графическому стеку дискретных NVIDIA GPU: пакетам nvidia-driver, DKMS-модулям, GSP firmware, Secure Boot и PRIME Render Offload. Страница 08 посвящена установке и выбору версий OpenJDK 21 и 25, проверке доступности старых версий и безопасному разделению Stable и Testing. Последующие этапы добавляются по мере исследования, практической проверки команд и сопоставления с первоисточниками.
 
 ## Практическое руководство
 
@@ -46,6 +46,10 @@ Debian Personal Setup Guide — персональный проект по по�
 - [07. NVIDIA discrete GPU graphics stack on Debian 13 (Trixie) — English](07-NVIDIA-GPU.en.md)
 
 ## Документы проекта
+- [08. Установка и выбор версий OpenJDK в Debian 13 (Trixie)](08-OPENJDK.ru.md)
+- [08. Installing and selecting OpenJDK versions on Debian 13 (Trixie) — English](08-OPENJDK.en.md)
+
+
 
 - [Основные принципы проекта](PROJECT_PRINCIPLES.ru.md)
 - [Project Principles — English](PROJECT_PRINCIPLES.en.md)
