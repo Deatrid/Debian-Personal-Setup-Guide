@@ -47,7 +47,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "a37e1f382d4e399bd49b38aa1824788631f0ed948bb58754f5ca45450a6d5640"
+sha256 = "78db4bedcfba7baa1b141f2ef48257788c5b627bdbaadc43eb9d99a56cc4f119"
 
 [[files]]
 path = ".gitignore"

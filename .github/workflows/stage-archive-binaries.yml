@@ -129,6 +129,7 @@ jobs:
               "snapshot-2026-12-10-automation-fix-archive-pin-remote-ref",
               "snapshot-2026-12-10-automation-expand-archive-import-allowlist",
               "snapshot-2026-12-10-main-after-allowlist",
+              "snapshot-2026-12-10-main-after-provenance",
           }
           actual_directories = {item.name for item in artifact_root.iterdir() if item.is_dir()}
           if actual_directories != directories:
