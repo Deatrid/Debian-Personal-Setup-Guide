@@ -23,7 +23,7 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, page 04 on extending multimedia support in Debian 13 (Trixie), and page 05 on configuring and updating the AMD GPU graphics stack: the Linux kernel, Mesa, AMD graphics firmware, VA-API and Vulkan through Trixie Backports, plus page 06 on the discrete Intel Arc graphics stack: kernel drivers, Intel graphics firmware, Mesa, Vulkan and VA-API. Page 07 covers the discrete NVIDIA GPU graphics stack: nvidia-driver packages, DKMS modules, GSP firmware, Secure Boot, and PRIME Render Offload. Page 08 covers installing and selecting OpenJDK 21 and 25, checking older-version availability, and keeping Stable and Testing separate. Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently contains pages 01–09 for Debian 13 Trixie: configuring official APT sources, setting up Flatpak and Flathub, maintaining ext4 on an NVMe SSD, extending multimedia support, configuring AMD, discrete Intel Arc, and NVIDIA graphics stacks, installing and selecting OpenJDK versions, and monitoring PC resources and gaming performance with Fastfetch, CPUFetch, btop, and MangoHud. Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
@@ -44,10 +44,12 @@ The practical guide currently includes page 01 on configuring official APT sourc
 
 - [07. NVIDIA discrete GPU graphics stack on Debian 13 (Trixie)](07-NVIDIA-GPU.en.md)
 - [07. Настройка графического стека дискретных NVIDIA GPU в Debian 13 (Trixie) — Russian](07-NVIDIA-GPU.ru.md)
-
-## Project documents
 - [08. Installing and selecting OpenJDK versions on Debian 13 (Trixie)](08-OPENJDK.en.md)
 - [08. Установка и выбор версий OpenJDK в Debian 13 (Trixie) — Russian](08-OPENJDK.ru.md)
+- [09. Monitoring PC resources and gaming performance on Debian 13 (Trixie)](09-PC-MONITORING.en.md)
+- [09. Мониторинг ресурсов ПК и игровой производительности в Debian 13 (Trixie) — Russian](09-PC-MONITORING.ru.md)
+
+## Project documents
 
 
 
