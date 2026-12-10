@@ -100,3 +100,5 @@ This branch stores versions inside the same GitHub repository. By itself, it is 
 ## Current status
 
 The `archives` branch contains one historical snapshot from 7 December and five separate snapshots of branch states from 10 December. Append-only, snapshot-completeness, source Git-tree equivalence, and branch-licensing checks run through GitHub Actions.
+
+Binary files for new snapshots are built from their manifests and staged into the pull-request branch by a separate, narrowly scoped workflow. The archive-integrity workflow remains read-only; the staging job never writes directly to the protected `archives` branch or executes artifact-provided code.
