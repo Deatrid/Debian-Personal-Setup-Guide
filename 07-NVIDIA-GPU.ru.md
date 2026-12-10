@@ -34,6 +34,8 @@ SPDX-License-Identifier: GPL-3.0-only
 
 Инструкция рассчитана на Debian 13 `amd64`. Рассматриваемый пакетный набор Debian Trixie и `Trixie Backports` на дату проверки использует upstream-ветку драйвера **550.163.01**. Версия пакета Debian Stable — 550.163.01-2, версия из `Trixie Backports` — 550.163.01-4~bpo13+1. Это разные версии упаковки Debian одной upstream-ветки, а не разные поколения драйвера.
 
+**Ограничение совместимости ядра на дату проверки.** Метапакет ядра Debian Stable Trixie указывает на Linux 6.12.121, тогда как метапакет Trixie Backports уже указывает на Linux 7.3.4. Страница пакета `nvidia-open-kernel-dkms` сообщает, что сборка проверялась до Linux 6.18. Журнал Debian для проприетарной ветки `nvidia-graphics-drivers 550.163.01-4` отдельно фиксирует исправление сборки для Linux 6.17, но не подтверждает работу с 7.3.4. Поэтому официальные сведения, проверенные для этой страницы, **не подтверждают совместимость драйвера 550.163.01 с ядром 7.3.4**. Не устанавливай эту связку по предположению. Для описанного здесь пакетного набора используй ядро Trixie Stable 6.12.x и заголовки именно этого ядра либо остановись до появления официального подтверждения совместимости. Симуляция `apt -s` не проверяет сборку DKMS: окончательная проверка — успешная сборка модуля для фактически загруженного ядра.
+
 **До установки обязательно сопоставь точную модель видеокарты с официальным списком NVIDIA для версии 550.163.01.** Само наличие пакета `nvidia-driver` в архиве не гарантирует поддержку любой существующей или новой GPU. Если модель отсутствует в указанном списке, не устанавливай эту ветку по данной инструкции: сначала найди подтверждение поддержки в официальной документации NVIDIA и проверь наличие подходящей версии драйвера в официальных архивах Debian.
 
 Все административные команды выполняются в Konsole из отдельной root-сессии, полученной через su -. Графические диагностические приложения и тесты PRIME запускаются после выхода из root-сессии, от обычного пользователя KDE.
@@ -296,23 +298,29 @@ apt-cache policy
 
 Модули NVIDIA устанавливаются как внешние модули ядра. Пакет DKMS собирает их для установленной версии Linux и может повторять сборку при установке новых заголовков ядра.
 
-Проверь наличие метапакета заголовков:
+Сначала проверь фактически загруженное ядро и кандидаты метапакетов:
 
 ~~~bash
-dpkg-query -W linux-headers-amd64
+uname -r
+apt-cache policy linux-image-amd64 linux-headers-amd64
 ~~~
 
-Если его нет, установи:
+Не устанавливай linux-headers-amd64 автоматически только потому, что метапакет отсутствует: при приоритете Trixie Backports он может выбрать заголовки Linux 7.3.4, не соответствующие текущему ядру Stable 6.12.x.
 
-~~~bash
-apt install linux-headers-amd64
-~~~
-
-Проверь наличие заголовков для текущего ядра:
+Проверь заголовки именно для работающего ядра:
 
 ~~~bash
 dpkg-query -W "linux-headers-$(uname -r)"
+apt-cache policy "linux-headers-$(uname -r)"
 ~~~
+
+Если заголовки отсутствуют, сначала убедись, что APT предлагает заголовки с той же версией ABI и из подходящего архива. Затем проверь план установки точного пакета:
+
+~~~bash
+apt -s install "linux-headers-$(uname -r)"
+~~~
+
+Только после проверки симуляции установи соответствующий пакет заголовков. Не подменяй отсутствующие заголовки текущего ядра заголовками другой версии.
 
 Если пакет заголовков для текущего ядра не найден, не запускай установку драйвера до исправления ситуации. Проверь, что соответствующая версия заголовков доступна в подключённых официальных архивах и согласована с установленным ядром.
 
@@ -335,7 +343,7 @@ dkms status
 Проверь план установки:
 
 ~~~bash
-apt -s install linux-headers-amd64 nvidia-driver nvidia-smi
+apt -s install nvidia-driver nvidia-smi
 ~~~
 
 Внимательно изучи предлагаемые действия:
@@ -349,7 +357,7 @@ apt -s install linux-headers-amd64 nvidia-driver nvidia-smi
 Если план соответствует ожидаемому, выполни:
 
 ~~~bash
-apt install linux-headers-amd64 nvidia-driver nvidia-smi
+apt install nvidia-driver nvidia-smi
 ~~~
 
 `nvidia-driver` подтягивает согласованные пользовательские библиотеки и компоненты драйвера. Пакет `firmware-nvidia-gsp` устанавливается как часть требуемой цепочки зависимостей драйвера, если он необходим соответствующей версии пакета.
@@ -368,7 +376,7 @@ NVIDIA публикует открытый вариант модулей ядр�
 Если точная модель GPU поддерживается открытым вариантом и ты осознанно выбираешь его, проверь альтернативный план:
 
 ~~~bash
-apt -s install linux-headers-amd64 nvidia-driver nvidia-open-kernel-dkms nvidia-smi
+apt -s install nvidia-driver nvidia-open-kernel-dkms nvidia-smi
 ~~~
 
 Убедись, что APT выбирает `nvidia-open-kernel-dkms` как вариант модуля и не пытается одновременно установить взаимоисключающий `nvidia-kernel-dkms`.
@@ -376,7 +384,7 @@ apt -s install linux-headers-amd64 nvidia-driver nvidia-open-kernel-dkms nvidia-
 Если симуляция показывает корректный набор зависимостей, выполни:
 
 ~~~bash
-apt install linux-headers-amd64 nvidia-driver nvidia-open-kernel-dkms nvidia-smi
+apt install nvidia-driver nvidia-open-kernel-dkms nvidia-smi
 ~~~
 
 Не устанавливай `nvidia-kernel-dkms` вручную вместе с `nvidia-open-kernel-dkms`. Выбирается только один вариант.
@@ -584,7 +592,7 @@ dkms status
 - На дату проверки официальный `nvidia-driver` для Trixie и `Trixie Backports` основан на upstream-ветке 550.163.01. Поддержку GPU нужно сверять с официальным списком NVIDIA именно для этой версии.
 - Поддержка новой видеокарты не следует автоматически из поддержки предыдущего поколения или похожего названия модели.
 - Проприетарный и открытый варианты модуля ядра взаимоисключающие. Не устанавливай оба пакета DKMS одновременно.
-- Открытый модуль ядра NVIDIA доступен для Turing и новее; пользовательские библиотеки драйвера остаются бинарными.
+- Открытый модуль ядра NVIDIA доступен для Turing и новее; пользовательские библиотеки драйвера остаются бинарными. Для версии 550.163.01 Debian указывает тестирование сборки открытого модуля только до Linux 6.18.
 - Сборка DKMS зависит от соответствующих заголовков ядра. После перехода на другое ядро модуль должен быть собран для него.
 - При включённом `Secure Boot` модуль DKMS должен иметь подпись, которой доверяет прошивка. Не отключай `Secure Boot` только ради обхода ошибки.
 - `GSP` `firmware` — самостоятельный пакет прошивок; он не является микрокодом центрального процессора.
@@ -631,22 +639,26 @@ dkms status
 10. [Debian Packages — nvidia-open-kernel-dkms, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-open-kernel-dkms) — открытый DKMS-модуль ядра NVIDIA, требования к заголовкам и поддерживаемые поколения.
 11. [Debian Packages — firmware-nvidia-gsp, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-nvidia-gsp) — пакет прошивки GPU System Processor.
 12. [Debian Packages — nvidia-smi, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-smi) — командная утилита NVIDIA System Management Interface.
-13. [Debian Packages — linux-headers-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — метапакет заголовков ядра для amd64.
-14. [Debian Packages — pciutils, Trixie](https://packages.debian.org/trixie/amd64/pciutils) — пакет с утилитой lspci.
-15. [Debian Packages — dkms, Trixie](https://packages.debian.org/trixie/dkms) — инфраструктура динамической сборки модулей ядра.
-16. [Debian Manpages — dkms(8), Trixie](https://manpages.debian.org/trixie/dkms/dkms.8.en.html) — команды dkms status, dkms autoinstall и работа с MOK.
+13. [Debian Packages — linux-headers-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — метапакет заголовков ядра для amd64; на дату проверки зависит от заголовков Linux 7.3.4.
+14. [Debian Packages — linux-image-amd64, Trixie Stable](https://packages.debian.org/trixie/amd64/linux-image-amd64) — версия стабильного метапакета ядра и Linux 6.12.x.
+15. [Debian Packages — linux-image-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64) — версия backports-метапакета и Linux 7.3.4.
+16. [Debian Changelog — nvidia-graphics-drivers 550.163.01-4~bpo13+1](https://metadata.ftp-master.debian.org/changelogs/non-free/n/nvidia-graphics-drivers/nvidia-graphics-drivers_550.163.01-4~bpo13%2B1_changelog) — записи о патче совместимости для сборки модуля с Linux 6.17.
+17. [Debian Packages — nvidia-open-kernel-dkms, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-open-kernel-dkms) — описание пакета, включая указанную проверенную верхнюю версию ядра Linux 6.18.
+18. [Debian Packages — pciutils, Trixie](https://packages.debian.org/trixie/amd64/pciutils) — пакет с утилитой lspci.
+19. [Debian Packages — dkms, Trixie](https://packages.debian.org/trixie/dkms) — инфраструктура динамической сборки модулей ядра.
+20. [Debian Manpages — dkms(8), Trixie](https://manpages.debian.org/trixie/dkms/dkms.8.en.html) — команды dkms status, dkms autoinstall и работа с MOK.
 
 ### Официальная документация NVIDIA
 
-17. [NVIDIA — Supported NVIDIA GPU Products, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/supportedchips.html) — перечень поддерживаемых моделей и PCI ID для проверенной ветки драйвера.
-18. [NVIDIA — Open Linux Kernel Modules, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/kernel_open.html) — различия между проприетарными и открытыми модулями, ограничения и поддержка поколений GPU.
-19. [NVIDIA — PRIME Render Offload, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/primerenderoffload.html) — официальные переменные окружения для запуска OpenGL, Vulkan и EGL-приложений на дискретной NVIDIA GPU.
+21. [NVIDIA — Supported NVIDIA GPU Products, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/supportedchips.html) — перечень поддерживаемых моделей и PCI ID для проверенной ветки драйвера.
+22. [NVIDIA — Open Linux Kernel Modules, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/kernel_open.html) — различия между проприетарными и открытыми модулями, ограничения и поддержка поколений GPU.
+23. [NVIDIA — PRIME Render Offload, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/primerenderoffload.html) — официальные переменные окружения для запуска OpenGL, Vulkan и EGL-приложений на дискретной NVIDIA GPU.
 
 ### DKMS и `Secure Boot` в Debian
 
-20. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — принципы сборки внешних модулей, подписи и регистрации MOK.
-21. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — использование Secure Boot, MOK и подписи DKMS-модулей в Debian.
-22. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — утилита управления ключами Machine Owner Key.
+24. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — принципы сборки внешних модулей, подписи и регистрации MOK.
+25. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — использование Secure Boot, MOK и подписи DKMS-модулей в Debian.
+26. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — утилита управления ключами Machine Owner Key.
 
 ---
 
