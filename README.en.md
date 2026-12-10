@@ -13,7 +13,7 @@ This branch has an independent history and is never merged into `main`. Current 
 
 ## Current contents
 
-<badge>13 published snapshots</badge>
+**13 published snapshots**
 
 The archive contains one historical snapshot from 7 December and twelve snapshots from 10 December 2026:
 
