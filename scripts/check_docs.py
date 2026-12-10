@@ -410,9 +410,9 @@ def check_readme_language_routing(paths: list[str], root: Path) -> None:
             continue
 
         visible = markdown_without_fences(content)
-        raw_targets = re.findall(r"\\]\\(([^)]+)\\)", visible)
+        raw_targets = re.findall(r"\]\(([^)]+)\)", visible)
         raw_targets.extend(
-            re.findall(r"""\\bhref\\s*=\\s*["']([^"']+)["']""", visible, flags=re.I)
+            re.findall(r"""\bhref\s*=\s*["']([^"']+)["']""", visible, flags=re.I)
         )
         targets: set[str] = set()
 

@@ -299,9 +299,9 @@ class MarkdownTests(unittest.TestCase):
     def test_local_link_through_a_symlink_directory_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            self.write(root, "target/page.md", "# Page\\n")
+            self.write(root, "target/page.md", "# Page\n")
             (root / "linked-dir").symlink_to(root / "target", target_is_directory=True)
-            self.write(root, "guide.md", "# Guide\\n\\n[Page](linked-dir/page.md)\\n")
+            self.write(root, "guide.md", "# Guide\n\n[Page](linked-dir/page.md)\n")
             errors = self.scan(root)
             self.assertTrue(any("symbolic link" in error for error in errors))
 
@@ -311,7 +311,7 @@ class MarkdownTests(unittest.TestCase):
             root = parent / "repository"
             root.mkdir()
             outside = parent / "outside.md"
-            outside.write_text("# Outside\\n", encoding="utf-8")
+            outside.write_text("# Outside\n", encoding="utf-8")
             (root / "guide.md").symlink_to(outside)
             errors = self.scan(root)
             self.assertTrue(any("symbolic link" in error for error in errors))
@@ -320,26 +320,26 @@ class MarkdownTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write(root, "README.md",
-                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\\n\\n'
-                       '# Руководство\\n\\n[Страница](01-GUIDE.ru.md)\\n')
+                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\n\n'
+                       '# Руководство\n\n[Страница](01-GUIDE.ru.md)\n')
             self.write(root, "README.en.md",
-                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\\n\\n'
-                       '# Guide\\n\\n[Guide](01-GUIDE.en.md)\\n')
-            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
-            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\n\n'
+                       '# Guide\n\n[Guide](01-GUIDE.en.md)\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\n")
             self.assertEqual(self.scan(root), [])
 
     def test_russian_landing_page_rejects_english_document_links(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write(root, "README.md",
-                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
-                       '[Страница](01-GUIDE.ru.md) [Wrong edition](01-GUIDE.en.md)\\n')
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\n'
+                       '[Страница](01-GUIDE.ru.md) [Wrong edition](01-GUIDE.en.md)\n')
             self.write(root, "README.en.md",
-                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
-                       '[Guide](01-GUIDE.en.md)\\n')
-            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
-            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\n'
+                       '[Guide](01-GUIDE.en.md)\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\n")
             errors = self.scan(root)
             self.assertTrue(any("Russian landing page must not link to English documents" in error
                                 for error in errors))
@@ -348,13 +348,13 @@ class MarkdownTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write(root, "README.md",
-                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
-                       '[Страница](01-GUIDE.ru.md)\\n')
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\n'
+                       '[Страница](01-GUIDE.ru.md)\n')
             self.write(root, "README.en.md",
-                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
-                       '[Guide](01-GUIDE.en.md) [Wrong edition](01-GUIDE.ru.md)\\n')
-            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
-            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\n'
+                       '[Guide](01-GUIDE.en.md) [Wrong edition](01-GUIDE.ru.md)\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\n")
             errors = self.scan(root)
             self.assertTrue(any("English (US) landing page must not link to Russian documents" in error
                                 for error in errors))
@@ -363,12 +363,12 @@ class MarkdownTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write(root, "README.md",
-                       '<a href="README.md">Русский</a>\\n[Страница](01-GUIDE.ru.md)\\n')
+                       '<a href="README.md">Русский</a>\n[Страница](01-GUIDE.ru.md)\n')
             self.write(root, "README.en.md",
-                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
-                       '[Guide](01-GUIDE.en.md)\\n')
-            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
-            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\n'
+                       '[Guide](01-GUIDE.en.md)\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\n")
             errors = self.scan(root)
             self.assertTrue(any("language switch must link to README.en.md" in error
                                 for error in errors))
@@ -376,11 +376,11 @@ class MarkdownTests(unittest.TestCase):
     def test_obsolete_readme_ru_alias_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            self.write(root, "README.md", "# Руководство\\n")
-            self.write(root, "README.en.md", "# Guide\\n")
-            self.write(root, "README.ru.md", "# Старый псевдоним\\n")
-            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
-            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            self.write(root, "README.md", "# Руководство\n")
+            self.write(root, "README.en.md", "# Guide\n")
+            self.write(root, "README.ru.md", "# Старый псевдоним\n")
+            self.write(root, "01-GUIDE.ru.md", "# Страница\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\n")
             errors = self.scan(root)
             self.assertTrue(any("README.ru.md is obsolete" in error for error in errors))
 
