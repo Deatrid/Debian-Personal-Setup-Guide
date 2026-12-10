@@ -54,6 +54,7 @@ jobs:
           python3 - <<'PY'
           import hashlib
           import lzma
+          import io
           import os
           import re
           import shutil
@@ -122,21 +123,30 @@ jobs:
               data = archive.read_bytes()
               if not data or len(data) > 256 * 1024 * 1024:
                   raise SystemExit(f"{name}: archive is empty or exceeds the size limit.")
-              match = re.fullmatch(r"([0-9a-f]{64})  source\\.tar\\.xz\\n?", sums.read_text(encoding="ascii"))
+              match = re.fullmatch(r"([0-9a-f]{64})  source\.tar\.xz\n?", sums.read_text(encoding="ascii"))
               digest = hashlib.sha256(data).hexdigest()
               if not match or match.group(1) != digest:
                   raise SystemExit(f"{name}: SHA256SUMS does not match source.tar.xz.")
               try:
-                  tar_data = lzma.decompress(data)
-                  if len(tar_data) > 512 * 1024 * 1024:
-                      raise ValueError("uncompressed TAR exceeds the size limit")
-                  with tarfile.open(fileobj=__import__("io").BytesIO(tar_data), mode="r:") as tar:
+                  decompressor = lzma.LZMADecompressor()
+                  tar_data = decompressor.decompress(data, max_length=512 * 1024 * 1024 + 1)
+                  if len(tar_data) > 512 * 1024 * 1024 or not decompressor.eof or decompressor.unused_data:
+                      raise ValueError("uncompressed TAR exceeds the size limit or has trailing data")
+                  with tarfile.open(fileobj=io.BytesIO(tar_data), mode="r:") as tar:
                       members = tar.getmembers()
                       if len(members) > 20000:
                           raise ValueError("too many TAR entries")
                       for member in members:
-                          path = Path(member.name)
-                          if path.is_absolute() or ".." in path.parts or not (member.isfile() or member.isdir() or member.issym()):
+                          normalized = member.name.rstrip("/") if member.isdir() else member.name
+                          path = Path(normalized)
+                          if (
+                              not normalized
+                              or "\\" in normalized
+                              or path.is_absolute()
+                              or ".." in path.parts
+                              or str(path) != normalized
+                              or not (member.isfile() or member.isdir() or member.issym())
+                          ):
                               raise ValueError(f"unsafe TAR entry: {member.name}")
               except (lzma.LZMAError, tarfile.TarError, ValueError) as error:
                   raise SystemExit(f"{name}: invalid TAR/XZ archive: {error}") from error
