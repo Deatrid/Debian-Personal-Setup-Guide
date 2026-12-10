@@ -13,7 +13,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Дата проверки:** 2026-12-10  
 **Лицензия:** GPL-3.0-only
 
-> Эта страница описывает штатный графический стек AMD в Debian 13: драйвер ядра `amdgpu`, прошивки AMD, библиотеки Mesa, VA-API и Vulkan; также рассматривается встроенная графика Intel в гибридных системах. Для выборочного получения более новых версий ядра, Mesa и графических прошивок AMD и, при необходимости, Intel используется официальный Trixie Backports. Сторонние репозитории не требуются.
+> Эта страница описывает штатный графический стек AMD в Debian 13: драйвер ядра `amdgpu`, прошивки AMD, библиотеки Mesa, VA-API и Vulkan; также рассматривается встроенная графика Intel в гибридных системах. Для выборочного получения более новых версий ядра, Mesa, графических прошивок AMD и, при необходимости, Intel используется официальный Trixie Backports. Сторонние репозитории не требуются.
 
 ## 1. Назначение и границы применения
 
@@ -41,7 +41,7 @@ SPDX-License-Identifier: GPL-3.0-only
 | Уровень | Компонент Debian или проекта | Назначение |
 |---|---|---|
 | Драйвер ядра | `amdgpu` | Управляет поддерживаемой AMD GPU на уровне ядра Linux. Это модуль ядра, а не отдельный пользовательский пакет Mesa. |
-| Ядро и модули | `linux-image-amd64`, `linux-modules-amd64` | `linux-image-amd64` — метапакет ядра для amd64 в Stable и Backports; отдельный `linux-modules-amd64` — метапакет модулей, используемый в Trixie Backports. |
+| Ядро и модули | `linux-image-amd64`, `linux-modules-amd64` | `linux-image-amd64` — метапакет ядра для amd64 в Stable и Backports; отдельный `linux-modules-amd64` — метапакет модулей, добавленный в Trixie Backports. |
 | Прошивки AMD | `firmware-amd-graphics` | Бинарные прошивки AMD/ATI graphics и NPU для устройств, поддерживаемых соответствующими драйверами. |
 | Прошивки Intel (необязательно) | `firmware-intel-graphics` | Бинарные прошивки для поддерживаемых встроенных GPU Intel и IPU. |
 | Графические библиотеки | Mesa | Пользовательские реализации графических API и драйверов, используемые приложениями и графической средой. |
@@ -456,7 +456,7 @@ su -
 
 VA-API — интерфейс аппаратного ускорения обработки видео в Linux. Доступные операции и профили зависят от модели GPU, поколения аппаратного видеоблока, ядра, прошивок, версии Mesa и используемого приложения.
 
-Для Intel iGPU, если требуется VA-API, в Debian доступен пакет `intel-media-va-driver`. Страница пакета Debian описывает его как драйвер для Intel GEN8+ и перечисляет ряд платформ, включая Broadwell–Ice Lake. Список upstream-проекта Intel Media Driver шире и включает, в частности, Tiger Lake, Rocket Lake и Alder Lake. Поэтому не делай вывод о поддержке только по надписи GEN8+: сверяй таблицу upstream для установленной версии и фактические профили через `vainfo`.
+Для Intel iGPU, если требуется VA-API, в Debian доступен пакет `intel-media-va-driver` (в Trixie — `25.2.3+dfsg1-1`). Страница пакета Debian описывает его как драйвер для Intel GEN8+ и перечисляет ряд платформ, включая Broadwell–Ice Lake. В upstream-теге Intel Media Driver `intel-media-25.2.3`, соответствующем версии Debian, таблица также включает Tiger Lake, Rocket Lake, Alder Lake-S/P/N и Raptor Lake-S/P. Поэтому не делай вывод о поддержке только по краткому описанию пакета: сверяй таблицу upstream для установленной версии и фактические профили через `vainfo`.
 
 ~~~bash
 apt-cache policy intel-media-va-driver
@@ -506,7 +506,7 @@ vainfo
 
 ## 10. Проверка Vulkan
 
-Пакет `mesa-vulkan-drivers` устанавливает драйверы Vulkan Mesa, а пакет `vulkan-tools` предоставляет команду `vulkaninfo`. Эти пакеты устанавливаются с правами root на этапе 7.4. Если они уже установлены, повторно устанавливать их не нужно. Команду `vulkaninfo` запускай от обычного пользователя KDE после выхода из root-сессии.
+Пакет `mesa-vulkan-drivers` устанавливает драйверы Vulkan Mesa, а пакет `vulkan-tools` предоставляет команду `vulkaninfo`. Эти пакеты устанавливаются с правами root на этапе 7.4. Если они уже установлены, повторно устанавливать их не нужно. Команду `vulkaninfo` запускай от обычного пользователя KDE, не из root-сессии.
 
 Запусти `vulkaninfo` от обычного пользователя, не из root-сессии:
 
@@ -892,7 +892,7 @@ apt full-upgrade
 38. [Debian Packages — firmware-intel-graphics, Trixie](https://packages.debian.org/trixie/amd64/firmware-intel-graphics) — прошивки для Intel iGPU и IPU, поддерживаемых i915/xe и перечисленными драйверами.
 39. [Debian Packages — firmware-intel-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-intel-graphics) — версия пакета Intel graphics firmware в Backports.
 40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — версия пакета Debian, его описание для Intel GEN8+ и перечисленные платформы.
-41. [Intel Media Driver — Supported Platforms](https://github.com/intel/media-driver) — upstream-матрица поддерживаемых поколений Intel GPU, включая Tiger Lake, Rocket Lake и Alder Lake.
+41. [Intel Media Driver — Supported Platforms, intel-media-25.2.3](https://github.com/intel/media-driver/tree/intel-media-25.2.3) — upstream-матрица поддерживаемых поколений Intel GPU для версии, соответствующей пакету Debian Trixie.
 
 Версии пакетов в Debian и Backports меняются. Перед установкой ориентируйся на локальный вывод `apt-cache policy` после успешного `apt update`, а не на номера версий из примеров или сторонних инструкций.
 
