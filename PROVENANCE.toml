@@ -95,7 +95,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "97929825dccf1aa9ffe22a5648394ec7a0be733b1bb07595492e6f91b4930dd6"
+sha256 = "8a7d27a6d6ee26509e8303bda0c942ba71c5afa2d6e477d7f305fffd4e52b3c4"
 
 [[files]]
 path = "03-AMD-GPU-KERNEL-MESA-BACKPORTS.ru.md"
@@ -103,7 +103,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "90d53786a419bb6c1c7b4b8b73952720bcf0920dfbecd58a3091ecbe61c18a1f"
+sha256 = "491b15d4f66676132c790be146577c963e41aca107d4c33149a39cd39b2ba21d"
 
 [[files]]
 path = "04-INTEL-ARC-GPU.en.md"
@@ -111,7 +111,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "123d3d17d8d840375e16779b0ff682d5fb0a1db095e10a0f3b1bad485c5c439c"
+sha256 = "f94485482b7d66702302b213fde01eadf0cc664a13b52b51b5dfc97f0072e91e"
 
 [[files]]
 path = "04-INTEL-ARC-GPU.ru.md"
@@ -119,7 +119,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "6b57390633468d9cc29de54fd3ab793a82fed543eff01c1490372088d05e8653"
+sha256 = "d7ff0fa475167db48da42df35c52d5ae831f46212b7b21f4117dcf94351bff92"
 
 [[files]]
 path = "05-NVIDIA-GPU.en.md"
