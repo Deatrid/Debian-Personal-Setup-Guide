@@ -50,7 +50,7 @@ SPDX-License-Identifier: GPL-3.0-only
 | Диагностика VA-API | `vainfo` | Показывает используемый VA-API-драйвер и доступные профили. |
 | Диагностика Vulkan | `vulkan-tools` | Предоставляет `vulkaninfo` для просмотра доступных Vulkan-устройств и возможностей. |
 
-Пакет `firmware-intel-graphics` находится в компоненте `non-free-firmware`. В его опубликованном содержимом Debian есть файлы для графики DG2, например `i915/dg2_...`, и Battlemage, например `i915/bmg_dmc.bin` и `xe/bmg_...`. Не путай этот пакет с микрокодом процессора Intel: здесь речь идёт о прошивках графических устройств.
+Пакет `firmware-intel-graphics` находится в компоненте `non-free-firmware`. В его опубликованном содержимом Debian есть файлы для графики DG2, например `i915/dg2_...`, и Battlemage, например `i915/bmg_dmc.bin` и `xe/bmg_...`. Не путай этот пакет с микрокодом процессора Intel: здесь речь идёт о прошивках графических устройств. Документация Mesa для Intel Vulkan-драйвера ANV отдельно отмечает необходимость GuC firmware для 3D-стека начиная с Intel 12-го поколения (Alder Lake-P) и Arc Alchemist. Используй прошивки из пакета Debian; при проблемах проверь сообщения ядра о загрузке GuC.
 
 Mesa и Intel Media Driver выполняют разные задачи. Mesa предоставляет графические библиотеки и Vulkan, а Intel Media Driver — отдельный VA-API backend. Установка `mesa-vulkan-drivers` сама по себе не устанавливает Intel Media Driver и не заменяет пакет `intel-media-va-driver`.
 
@@ -113,7 +113,7 @@ lspci -nnk -d 8086:
 - `Kernel driver in use:` — драйвер, который в данный момент обслуживает устройство;
 - `Kernel modules:` — модули, которые могут поддерживать устройство, но само наличие этой строки не подтверждает, что модуль уже привязан.
 
-Сопоставь PCI ID с официальной таблицей [Intel Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) и соответствующей таблицей драйвера [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) или [Xe KMD](https://dgpu-docs.intel.com/legacy/supported-hardware/xe-driver-gpus.html).
+Сопоставь PCI ID с официальной таблицей [Intel Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) и соответствующей таблицей драйвера [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) или [Xe KMD](https://dgpu-docs.intel.com/overview/supported-hardware/xe-driver-gpus.html).
 
 Для распространённых дискретных моделей:
 
@@ -594,12 +594,13 @@ apt full-upgrade
 22. [Debian Packages — vainfo, Trixie](https://packages.debian.org/trixie/vainfo) — диагностическая утилита VA-API.
 23. [Debian Packages — vulkan-tools, Trixie](https://packages.debian.org/trixie/vulkan-tools) — инструменты Vulkan, включая `vulkaninfo`.
 24. [Debian Packages — pciutils, Trixie](https://packages.debian.org/trixie/pciutils) — пакет с утилитой `lspci`.
+25. [Mesa Documentation — ANV](https://docs.mesa3d.org/drivers/anv.html) — документация Vulkan-драйвера Mesa для Intel и требования к GuC firmware для указанных поколений.
 
 ### Настройки UEFI и Resizable BAR
 
-25. [Intel — Arc A-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-dedicated-graphics-family.html) — конфигурация платформы, UEFI, Above 4G Decoding и Re-Size BAR для A-Series.
-26. [Intel — Arc B-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-discrete-graphics-family.html) — требования к платформе B-Series, включая включённый Re-Size BAR.
-27. [Intel — Do You Need a Resizable BAR to Use Intel Arc A-Series Graphics?](https://www.intel.com/content/www/us/en/support/articles/000092416/graphics.html) — пояснение о работе A-Series без Resizable BAR и влиянии на оптимальную производительность.
+26. [Intel — Arc A-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-dedicated-graphics-family.html) — конфигурация платформы, UEFI, Above 4G Decoding и Re-Size BAR для A-Series.
+27. [Intel — Arc B-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-discrete-graphics-family.html) — требования к платформе B-Series, включая включённый Re-Size BAR.
+28. [Intel — Do You Need a Resizable BAR to Use Intel Arc A-Series Graphics?](https://www.intel.com/content/www/us/en/support/articles/000092416/graphics.html) — пояснение о работе A-Series без Resizable BAR и влиянии на оптимальную производительность.
 
 ---
 
