@@ -23,7 +23,7 @@ The goal is to build a structured guide in which actions, commands, and settings
 
 ## Current status
 
-The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, page 04 on extending multimedia support in Debian 13 (Trixie), and page 05 on configuring and updating the AMD GPU graphics stack: the Linux kernel, Mesa, AMD graphics firmware, VA-API and Vulkan through Trixie Backports. Further steps are added after research, practical command verification, and cross-checking against primary sources.
+The practical guide currently includes page 01 on configuring official APT sources, page 02 on setting up Flatpak and Flathub, page 03 on maintaining ext4 on an NVMe SSD, page 04 on extending multimedia support in Debian 13 (Trixie), and page 05 on configuring and updating the AMD GPU graphics stack: the Linux kernel, Mesa, AMD graphics firmware, VA-API and Vulkan through Trixie Backports, plus page 06 on the discrete Intel Arc graphics stack: kernel drivers, Intel graphics firmware, Mesa, Vulkan and VA-API. Further steps are added after research, practical command verification, and cross-checking against primary sources.
 
 ## Practical guide
 
@@ -37,6 +37,10 @@ The practical guide currently includes page 01 on configuring official APT sourc
 - [04. Расширение мультимедийной поддержки Debian 13 (Trixie) — Russian](04-MULTIMEDIA.ru.md)
 - [05. AMD GPU: configuring and updating the graphics stack on Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.en.md)
 - [05. Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie) — Russian](05-KERNEL-MESA-BACKPORTS.ru.md)
+
+
+- [06. Intel Arc discrete GPU graphics stack on Debian 13 (Trixie)](06-INTEL-ARC-GPU.en.md)
+- [06. Настройка графического стека дискретных Intel Arc GPU в Debian 13 (Trixie) — Russian](06-INTEL-ARC-GPU.ru.md)
 
 ## Project documents
 
