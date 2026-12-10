@@ -319,3 +319,10 @@ This page does not add third-party repositories, use third-party JDK installers,
 - [Debian Manpages — apt-cache(8), Trixie](https://manpages.debian.org/trixie/apt/apt-cache.8.en.html)
 - [Debian Wiki — Java](https://wiki.debian.org/Java)
 - [Debian Wiki — Debian Testing](https://wiki.debian.org/DebianTesting)
+
+## Applying changes and rebooting
+
+A Debian system reboot is not required after installing OpenJDK or switching versions with `update-java-alternatives` or `update-alternatives`. Newly started processes use the selected Java environment.
+
+Applications and JVM processes that are already running continue using the virtual machine with which they were started. To make them use an updated or newly selected Java version, close and relaunch those applications or processes cleanly. There is no need to reboot the system or start a new KDE session for this.
+
