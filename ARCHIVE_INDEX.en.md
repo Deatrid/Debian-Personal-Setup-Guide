@@ -101,4 +101,4 @@ This branch stores versions inside the same GitHub repository. By itself, it is 
 
 The `archives` branch contains one historical snapshot from 7 December and five separate snapshots of branch states from 10 December. Append-only, snapshot-completeness, source Git-tree equivalence, and branch-licensing checks run through GitHub Actions.
 
-Binary files for new snapshots are built from their manifests and staged into the pull-request branch by a separate, narrowly scoped workflow. The archive-integrity workflow remains read-only; the staging job never writes directly to the protected `archives` branch or executes artifact-provided code.
+Binary files for new snapshots are built from their manifests and staged into the pull-request branch by a separate, narrowly scoped workflow. The archive-integrity workflow remains read-only; the staging job never writes directly to the protected `archives` branch or executes artifact-provided code. Its read-only workflow definition is also registered on `main`, because GitHub requires the upstream workflow to exist on the default branch for `workflow_run`; the scripts, tests, and snapshots themselves remain only on `archives`.
