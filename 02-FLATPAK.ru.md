@@ -179,3 +179,10 @@ APT и Flatpak — разные механизмы распространени�
 7. [Debian Manpages — flatpak-remote-add(1), Trixie](https://manpages.debian.org/trixie/flatpak/flatpak-remote-add.1.en.html) и [flatpak-remotes(1), Trixie](https://manpages.debian.org/trixie/flatpak/flatpak-remotes.1.en.html) — справочные страницы команд для версии Flatpak в Debian 13.
 
 Debian, Flatpak, KDE и Flathub являются самостоятельными проектами. Эта страница — материал Debian Personal Setup Guide, а не официальная документация этих проектов и не заявление об их одобрении.
+
+## Перезагрузка и завершение настройки
+
+Для этой процедуры предусмотрена одна перезагрузка в разделе 7. Она соответствует официальной инструкции Flathub для завершения настройки Debian после установки Flatpak и подключения Flathub. Выполни её один раз после завершения перечисленных действий.
+
+Повторно перезагружать систему после установки каждого отдельного приложения Flatpak не требуется. После входа в KDE Plasma проверь интеграцию Flatpak в Discover и наличие подключённого Flathub.
+
