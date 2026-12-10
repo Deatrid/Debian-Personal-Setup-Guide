@@ -43,11 +43,11 @@ New snapshots from 10 December:
 
 | Directory | Source branch | Source-Commit | File-Count |
 |---|---|---|---:|
-| [`snapshot-2026-12-10-main/`](snapshots/snapshot-2026-12-10-main/) | `main` | `7154bca32ec3cd657b54dda841f1102be6a1070e` | 40 |
-| [`snapshot-2026-12-10-docs-first-guide-page-apt-sources/`](snapshots/snapshot-2026-12-10-docs-first-guide-page-apt-sources/) | `docs/first-guide-page-apt-sources` | `4fc09f89ba971029e05f6acea3129272a28f1a5d` | 36 |
-| [`snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/`](snapshots/snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/) | `experiment/moonwell-practices-2026-12-10` | `9a241d0a742e5c1652307527d2fd4fd92d180448` | 40 |
-| [`snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/) | `review/guide-pages-01-09-2026-12-10` | `f4eb9d11a6be9ca24d22c8b1eb4ff16153cf71d1` | 36 |
-| [`snapshot-2026-12-10-review-guide-publication-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-publication-2026-12-10/) | `review/guide-publication-2026-12-10` | `71d7524aef604b69d88b64294e5152c5a6d71c70` | 40 |
+| [`snapshot-2026-12-10-main/`](snapshots/snapshot-2026-12-10-main/) | `main` | `7154bca32ec3cd657b54dda841f1102be6a1070e` | 40 | `8e97888f67b2cfba4dd39dd11db4876cdde164c62fcabc4a76a9765402d5f0a3` |
+| [`snapshot-2026-12-10-docs-first-guide-page-apt-sources/`](snapshots/snapshot-2026-12-10-docs-first-guide-page-apt-sources/) | `docs/first-guide-page-apt-sources` | `4fc09f89ba971029e05f6acea3129272a28f1a5d` | 36 | `a61eaa9d702eebe9c59deb487576dbd1d19983be91fd39b44914a5b95f8e273f` |
+| [`snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/`](snapshots/snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/) | `experiment/moonwell-practices-2026-12-10` | `9a241d0a742e5c1652307527d2fd4fd92d180448` | 40 | `84d7b2e36231a1b0f75c7a63463e779ea0cb743640ec6a024510bfa49d6de289` |
+| [`snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/) | `review/guide-pages-01-09-2026-12-10` | `f4eb9d11a6be9ca24d22c8b1eb4ff16153cf71d1` | 36 | `2f29b2cf68e94a97a58b1553d95e1a3e7ec6c2efb87b869d3137e9d72195120e` |
+| [`snapshot-2026-12-10-review-guide-publication-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-publication-2026-12-10/) | `review/guide-publication-2026-12-10` | `71d7524aef604b69d88b64294e5152c5a6d71c70` | 40 | `c524c2b4d138be684c72462c4da96ccae734557a184204b5d32243e1709df882` |
 
 Each new manifest points to a pin under `refs/heads/archive-sources/*`; that ref must resolve to exactly the listed `Source-Commit`. The original working branch is recorded separately to preserve provenance. The `archive-sources/*` refs are immutable technical pins, not working branches.
 
