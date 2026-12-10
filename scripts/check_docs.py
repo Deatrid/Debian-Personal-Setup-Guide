@@ -20,7 +20,8 @@ LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb369
 REQUIRED = {
     "LICENSE", "README.md", "README.ru.md", "README.en.md",
     "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
-    "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md", POLICY,
+    "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md",
+    "QUALITY_ASSURANCE.ru.md", "QUALITY_ASSURANCE.en.md", POLICY,
 }
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
