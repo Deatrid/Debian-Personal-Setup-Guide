@@ -44,7 +44,7 @@ The archive is generated directly from the Git tree of the specified commit. Unt
 - Each manifest refers to a technical `archive-sources/*` ref to keep the source commit reachable. The ref must resolve to the exact `Source-Commit` recorded in the manifest.
 - GitHub Actions checks snapshot completeness, checksums, safe paths, file types and modes, and exact content equivalence with the source Git tree. It also checks file licensing and prevents changes to previously published snapshots.
 - The archive-integrity workflow runs with `contents: read` permission. A separate, narrowly scoped workflow stages validated binary artifacts only into the review branch of a pull request; it does not write directly to the protected `archives` branch.
-- The `main` and `archives` branches are protected by GitHub rulesets. **A dedicated ruleset for `archive-sources/*` has not been configured yet**: CI verifies that these refs match their manifests, but GitHub does not yet enforce ref-level prevention of moving or deleting the refs themselves.
+- The `main` and `archives` branches are protected by GitHub rulesets. A separate active ruleset, `Protect archive source pins`, protects `archive-sources/*` by restricting updates, preventing deletions, and blocking force pushes. Its bypass-actor list is empty; creation of new uniquely named pins remains allowed. CI additionally verifies that each ref matches the `Source-Commit` recorded in its manifest.
 
 ## Historical snapshot
 
