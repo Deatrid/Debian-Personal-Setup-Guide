@@ -59,7 +59,7 @@ A translation must not independently change a technical decision or introduce un
 
 ### 2.5. Automated repository checks
 
-Local tests exercise the validator itself with both valid and invalid fixtures. The validation script checks the Git tree, SPDX notices, license text, Markdown links, and translation pairs.
+Local tests exercise the validator itself with both valid and invalid fixtures. The validation script checks the Git tree, SPDX notices, license text, Markdown links, and translation pairs. An explicit required-file inventory includes all nine guide pages in both languages and both editions of the practical verification register, so removing a page together with its translation cannot bypass the completeness check.
 
 CI repeats the automated checks on the minimum declared and an additional Python version. A successful CI run confirms only that these checks passed in the revision being tested. It does not prove that every Debian command is correct, every external source is current, or the guide is compatible with all hardware.
 

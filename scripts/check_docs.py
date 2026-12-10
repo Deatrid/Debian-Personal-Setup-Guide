@@ -17,12 +17,32 @@ ROOT = Path(__file__).resolve().parents[1]
 POLICY = "SPDX_POLICY.toml"
 PROJECT_LICENSE = "GPL-3.0-only"
 LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+GUIDE_PAGE_STEMS = (
+    "01-APT-SOURCES",
+    "02-SSD-NVME-EXT4",
+    "03-AMD-GPU-KERNEL-MESA-BACKPORTS",
+    "04-INTEL-ARC-GPU",
+    "05-NVIDIA-GPU",
+    "06-MULTIMEDIA",
+    "07-FLATPAK",
+    "08-OPENJDK",
+    "09-PC-MONITORING",
+)
+REQUIRED_GUIDE_DOCUMENTS = {
+    f"{stem}.{language}.md"
+    for stem in GUIDE_PAGE_STEMS
+    for language in ("ru", "en")
+} | {
+    "GUIDE_VERIFICATION_STATUS.ru.md",
+    "GUIDE_VERIFICATION_STATUS.en.md",
+}
 REQUIRED = {
     "LICENSE", "README.md", "README.en.md",
     "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
+    "SPDX_POLICY.ru.md", "SPDX_POLICY.en.md",
     "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md",
     "QUALITY_ASSURANCE.ru.md", "QUALITY_ASSURANCE.en.md", POLICY,
-}
+} | REQUIRED_GUIDE_DOCUMENTS
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
 C_EXT = {".c", ".cc", ".cpp", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
@@ -35,6 +55,12 @@ ERRORS: list[str] = []
 
 def fail(message: str) -> None:
     ERRORS.append(message)
+
+
+def check_required_files(paths: list[str]) -> None:
+    """Require the complete bilingual guide and its project policies."""
+    for path in sorted(REQUIRED - set(paths)):
+        fail(f"required file missing from Git inventory: {path}")
 
 
 def safe_path(root: Path, path: str) -> Path | None:
@@ -622,8 +648,7 @@ def main() -> int:
     except RuntimeError as error:
         print(f"Documentation checks failed: {error}", file=sys.stderr)
         return 2
-    for path in sorted(REQUIRED - set(paths)):
-        fail(f"required file missing from Git inventory: {path}")
+    check_required_files(paths)
     check_spdx(paths, root)
     check_markdown(paths, root)
     check_license_text(root)

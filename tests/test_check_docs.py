@@ -79,6 +79,38 @@ class InventoryTests(unittest.TestCase):
     def setUp(self) -> None:
         check_docs.ERRORS.clear()
 
+    def test_all_nine_bilingual_guide_pages_and_register_are_required(self) -> None:
+        expected_stems = (
+            "01-APT-SOURCES",
+            "02-SSD-NVME-EXT4",
+            "03-AMD-GPU-KERNEL-MESA-BACKPORTS",
+            "04-INTEL-ARC-GPU",
+            "05-NVIDIA-GPU",
+            "06-MULTIMEDIA",
+            "07-FLATPAK",
+            "08-OPENJDK",
+            "09-PC-MONITORING",
+        )
+        self.assertEqual(check_docs.GUIDE_PAGE_STEMS, expected_stems)
+        expected_documents = {
+            f"{stem}.{language}.md"
+            for stem in expected_stems
+            for language in ("ru", "en")
+        } | {
+            "GUIDE_VERIFICATION_STATUS.ru.md",
+            "GUIDE_VERIFICATION_STATUS.en.md",
+        }
+        self.assertEqual(check_docs.REQUIRED_GUIDE_DOCUMENTS, expected_documents)
+        self.assertTrue(expected_documents.issubset(check_docs.REQUIRED))
+
+        check_docs.ERRORS.clear()
+        check_docs.check_required_files(sorted(check_docs.REQUIRED - expected_documents))
+        missing = {
+            error.removeprefix("required file missing from Git inventory: ")
+            for error in check_docs.ERRORS
+        }
+        self.assertEqual(missing, expected_documents)
+
     def make_root(self, root: Path, extra: str = "") -> None:
         (root / "LICENSE").write_text("GNU GENERAL PUBLIC LICENSE", encoding="utf-8")
         (root / "SPDX_POLICY.toml").write_text(
