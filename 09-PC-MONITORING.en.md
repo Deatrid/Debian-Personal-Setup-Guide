@@ -178,6 +178,94 @@ GOverlay was already installed by the command in section 3. Launch it from the K
 
 GOverlay can be used to adjust MangoHud settings without manually editing the configuration file. MangoHud itself remains responsible for displaying the metrics.
 
+### 6.1. Installing the latest upstream version
+
+The GOverlay version in the official Debian 13 Trixie archive is **1.0-1**. For a newer version, the developer publishes native **.deb** packages for Debian/Ubuntu as well as AppImage builds on the official Releases page.
+
+At the review date, the latest stable upstream version is **GOverlay 2.0**, released on 24 November 2026. The **goverlay-2.0-x86_64.deb** package is available for the target amd64 architecture.
+
+This is an upstream package, not a package built and maintained by Debian. It replaces the installed GOverlay package with the same package name. No additional APT repository is configured.
+
+Check the system architecture:
+
+~~~bash
+dpkg --print-architecture
+~~~
+
+The expected value for the file below is:
+
+~~~text
+amd64
+~~~
+
+Open a root session:
+
+~~~bash
+su -
+~~~
+
+Update the package indexes and install a download utility:
+
+~~~bash
+apt update
+apt install curl ca-certificates
+~~~
+
+Change to root's home directory and download the official .deb from the project's Releases page:
+
+~~~bash
+cd /root
+curl --fail --location --proto '=https' --tlsv1.2 \
+    --output goverlay-2.0-x86_64.deb \
+    https://github.com/benjamimgois/goverlay/releases/download/2.0/goverlay-2.0-x86_64.deb
+~~~
+
+Verify the file's SHA-256 before installation. The checksum below corresponds specifically to the official goverlay-2.0-x86_64.deb asset in GitHub Release 2.0:
+
+~~~bash
+sha256sum --check <<'EOF'
+ffa59049496d143721ffbcf871725f5fe347f1e8c5af64a8c1df95ea8689c928  goverlay-2.0-x86_64.deb
+EOF
+~~~
+
+Continue only if the result is:
+
+~~~text
+goverlay-2.0-x86_64.deb: OK
+~~~
+
+Install the local package through APT:
+
+~~~bash
+apt install ./goverlay-2.0-x86_64.deb
+~~~
+
+APT resolves the package dependencies using the configured Debian sources. The upstream package lists libqt6pas6, libc6, and libx11-6 as dependencies; libqt6pas6 is available from the official Debian Trixie archive.
+
+Check the installed version:
+
+~~~bash
+dpkg-query -W goverlay
+~~~
+
+The expected version for this build is:
+
+~~~text
+goverlay    2.0
+~~~
+
+Leave the root session after verification:
+
+~~~bash
+exit
+~~~
+
+Launch GOverlay from the KDE Plasma application menu as the regular user.
+
+**Maintaining the upstream package:** this .deb does not add the developer's update repository. New GOverlay releases will not arrive automatically through apt upgrade from Debian Stable. To update, repeat the procedure with the new file from the [official Releases page](https://github.com/benjamimgois/goverlay/releases/latest) and verify the checksum published for that asset. Never reuse the old SHA-256 for a different release or file.
+
+To stay with the Debian-maintained build, keep the goverlay package from Trixie. To use a newer upstream build integrated into the system, use the official .deb with this procedure. Do not install multiple GOverlay variants (APT, upstream .deb, and Flatpak) at the same time, to avoid confusing separate application copies and their settings.
+
 ## 7. MangoJuice — an alternative graphical MangoHud editor
 
 MangoJuice is a separate application for editing MangoHud settings. Its upstream project describes it as an alternative to GOverlay for configuring MangoHud.
