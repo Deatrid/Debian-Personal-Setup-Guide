@@ -108,6 +108,18 @@ class ProvenanceTests(unittest.TestCase):
         errors = check_provenance.validate(self.root)
         self.assertTrue(any("does not match SPDX metadata" in error for error in errors))
 
+    def test_remote_markdown_image_is_rejected(self) -> None:
+        remote_image = self.readme + "\n![remote asset](https://example.invalid/image.png)\n"
+        (self.root / "README.md").write_text(remote_image, encoding="utf-8")
+        errors = check_provenance.validate(self.root)
+        self.assertTrue(any("remote Markdown images are not permitted" in error for error in errors))
+
+    def test_remote_html_media_is_rejected(self) -> None:
+        remote_media = self.readme + '\n<video controls><source src="https://example.invalid/demo.mp4"></video>\n'
+        (self.root / "README.md").write_text(remote_media, encoding="utf-8")
+        errors = check_provenance.validate(self.root)
+        self.assertTrue(any("remote embedded media is not permitted" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

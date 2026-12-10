@@ -26,6 +26,16 @@ HASH_EXTENSIONS = {
 }
 HASH_NAMES = {".editorconfig", ".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
 
+MARKDOWN_REMOTE_IMAGE_RE = re.compile(r"!\\[[^\\]]*\\]\\(\\s*<?https?://[^\\s)>]+", re.I)
+HTML_MEDIA_TAG_RE = re.compile(
+    r"<\\s*(?:img|image|video|audio|source|iframe|embed|object)\\b[^>]*>",
+    re.I | re.S,
+)
+REMOTE_MEDIA_ATTRIBUTE_RE = re.compile(
+    r"""\\b(?:src|href|poster)\\s*=\\s*(?:"(https?://[^"]+)"|'(https?://[^']+)'|(https?://[^\\s>]+))""",
+    re.I | re.S,
+)
+
 
 def git_inventory(root: Path) -> list[str]:
     """Return tracked and non-ignored untracked repository files."""
@@ -113,6 +123,29 @@ def safe_registry_path(value: object) -> bool:
     )
 
 
+def check_remote_embeds(paths: list[str], root: Path) -> list[str]:
+    """Reject hot-linked media so included assets remain local and auditable."""
+    errors: list[str] = []
+    document_extensions = {".md", ".html", ".htm", ".svg", ".xml"}
+    for path in paths:
+        if Path(path).suffix.lower() not in document_extensions:
+            continue
+        try:
+            content = (root / path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if MARKDOWN_REMOTE_IMAGE_RE.search(content):
+            errors.append(
+                f"{path}: remote Markdown images are not permitted; add a locally stored, attributed asset"
+            )
+        for tag in HTML_MEDIA_TAG_RE.findall(content):
+            if REMOTE_MEDIA_ATTRIBUTE_RE.search(tag):
+                errors.append(
+                    f"{path}: remote embedded media is not permitted; add a locally stored, attributed asset"
+                )
+    return errors
+
+
 def validate(root: Path = ROOT) -> list[str]:
     """Return all provenance and content-integrity violations."""
     errors: list[str] = []
@@ -129,6 +162,7 @@ def validate(root: Path = ROOT) -> list[str]:
         return [str(error)]
     if REGISTRY not in paths:
         errors.append(f"{REGISTRY}: registry must be present in Git inventory")
+    errors.extend(check_remote_embeds(paths, root))
 
     try:
         registry = tomllib.loads(registry_path.read_text(encoding="utf-8"))
