@@ -113,7 +113,7 @@ The following lines have different meanings:
 - `Kernel driver in use:` — the driver currently controlling the device;
 - `Kernel modules:` — modules that may support the device; this line alone does not prove that a module is bound to it.
 
-Match the PCI ID against Intel's official [Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) table and the relevant [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) or [Xe KMD](https://dgpu-docs.intel.com/overview/supported-hardware/xe-driver-gpus.html) table.
+Match the PCI ID against Intel's official [Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) table and the relevant [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) or [Xe KMD](https://dgpu-docs.intel.com/legacy/supported-hardware/xe-driver-gpus.html) table.
 
 For common discrete models:
 
