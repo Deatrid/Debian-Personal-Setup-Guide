@@ -18,6 +18,7 @@ permissions:
 jobs:
   stage-binaries:
     if: >-
+      github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.id == github.repository_id &&
       startsWith(github.event.workflow_run.head_branch, 'review/archive-snapshots-')
     runs-on: ubuntu-latest

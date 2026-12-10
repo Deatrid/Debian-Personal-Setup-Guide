@@ -47,7 +47,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "78db4bedcfba7baa1b141f2ef48257788c5b627bdbaadc43eb9d99a56cc4f119"
+sha256 = "bd71ba81a7e4eb9f55f4b47c456c2ba9154124272be392f72789659cd803887e"
 
 [[files]]
 path = ".gitignore"
@@ -207,7 +207,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "b6ae163a6859d79a90b24a9f1727c8fe75dce680e8c1a7abc64959bb6fadaef4"
+sha256 = "31e72baac22d00bb88bdfe37bd53657990f9fd98a646eab06b79e3c8a35214ef"
 
 [[files]]
 path = "CI_TRUST_MODEL.ru.md"
@@ -215,7 +215,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "6ab597f3b755806849818f8db111167372bcda66de90926aca6b1d09fdc0b27f"
+sha256 = "953bed5c83fdf09ad180c45fc6b36fb8fd26d7c2c7f7a75ebfd15acdd1ef0c7b"
 
 [[files]]
 path = "GUIDE_VERIFICATION_STATUS.en.md"
@@ -369,3 +369,11 @@ copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
 sha256 = "98efb5be90625d0ad160fcfcc780e0b70fdf0d124c0aaf1566a567a7f0f92cf1"
+
+[[files]]
+path = "tests/test_workflow_guards.py"
+classification = "project-original"
+copyright = ["2026 Deatrid"]
+license = "GPL-3.0-only"
+origin = "created-for-project"
+sha256 = "fb400cf5b81a72c16a3bd8935652d77df3c0e87a5f9091e571c761312046a444"
