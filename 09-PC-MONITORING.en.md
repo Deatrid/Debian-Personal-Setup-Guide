@@ -418,5 +418,6 @@ This procedure does not add third-party APT repositories, install GPU drivers, o
 15. [GitHub API — latest GOverlay release metadata](https://api.github.com/repos/benjamimgois/goverlay/releases/latest) — latest version, asset names, and published SHA-256 digests.
 16. [GOverlay — Debian package control](https://github.com/benjamimgois/goverlay/blob/3ad29ab53e98b083d9c4935cf82a78536c372919/packaging/deb/control) — dependencies of the official upstream .deb package.
 17. [Debian Packages — libqt6pas6 in Trixie](https://packages.debian.org/trixie/libqt6pas6) — availability of the libqt6pas6 dependency in the official Debian archive.
+18. [APT manual page for Debian Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — APT package-management command reference.
 
 Debian, KDE Plasma, Flatpak, Flathub, MangoHud, GOverlay, and MangoJuice are independent projects. This page is a Debian Personal Setup Guide project document, not official documentation from those projects and not a statement of their endorsement.
