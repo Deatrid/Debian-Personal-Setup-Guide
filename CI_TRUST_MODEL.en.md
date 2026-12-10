@@ -29,6 +29,12 @@ Therefore, a successful CI run confirms only that the validation mechanism prese
 
 This is an explicit trust boundary for a personal project: the maintainer is responsible for reviewing CI infrastructure changes before they are merged. The current CI must not be described as an independent attestation of its own validation code.
 
+## Staging validated archive artifacts
+
+- The separate `Stage reviewed archive binaries` workflow is triggered by `workflow_run` only after `Archive snapshot integrity` concludes successfully. Failed or cancelled validation runs must not start the privileged job.
+- Its `contents: write` job is limited to staging validated binary files into the matching open PR review branch. It does not write directly to `archives` or `main`.
+- Code from the PR branch and artifact contents are not executed. The archive workflow first validates manifests, source pins, SHA-256, TAR/XZ safety, and equivalence with the Git source tree; the staging workflow rechecks artifact structure and source-input immutability.
+
 ## Changes requiring separate attention
 
 The following files and file groups are CI- and licensing-sensitive:
