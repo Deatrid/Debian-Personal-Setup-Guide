@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Primary edition:** Russian  
 **Russian original:** [02. Подключение Flatpak и Flathub](02-FLATPAK.ru.md)  
 **Target system:** Debian GNU/Linux 13 (Trixie) with KDE Plasma  
-**Reviewed:** 2026-12-09  
+**Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
 > This is the second practical page of the guide. It describes installing Flatpak from the official Debian archive, adding Flathub as a system-wide Flatpak remote, and integrating Flatpak with KDE Discover. Installing individual applications is outside this procedure's scope.
@@ -86,9 +86,9 @@ Before adding Flathub, inspect the list of system-wide remotes:
 
     flatpak remotes --system --show-details
 
-If a remote named `flathub` is already present, check its URL. The expected address of the official repository is:
+If a remote named `flathub` is already present, check its URL. The command `flatpak remotes --system --show-details` displays the URL of the repository itself, not the URL of the `.flatpakrepo` file used when adding the remote. The expected URL for standard Flathub is:
 
-    https://dl.flathub.org/repo/flathub.flatpakrepo
+    https://dl.flathub.org/repo/
 
 Do not add a second remote with the same name or change an existing remote until you have determined why its address differs.
 
@@ -126,9 +126,9 @@ The list should contain a remote named:
 
     flathub
 
-Its URL should match:
+The remote's URL should match:
 
-    https://dl.flathub.org/repo/flathub.flatpakrepo
+    https://dl.flathub.org/repo/
 
 If the remote is missing or its URL differs, do not proceed to installing applications until the configuration has been checked.
 
