@@ -418,5 +418,6 @@ command -v fastfetch cpufetch btop mangohud goverlay
 15. [GitHub API — метаданные последнего выпуска GOverlay](https://api.github.com/repos/benjamimgois/goverlay/releases/latest) — сведения о последней версии, имена файлов и SHA-256 опубликованных ресурсов.
 16. [GOverlay — Debian package control](https://github.com/benjamimgois/goverlay/blob/3ad29ab53e98b083d9c4935cf82a78536c372919/packaging/deb/control) — зависимости официального upstream-пакета .deb.
 17. [Debian Packages — libqt6pas6 in Trixie](https://packages.debian.org/trixie/libqt6pas6) — доступность зависимости libqt6pas6 в официальном архиве Debian.
+18. [APT manual page for Debian Trixie](https://manpages.debian.org/trixie/apt/apt.8.en.html) — справочник интерфейса управления пакетами APT.
 
 Debian, KDE Plasma, Flatpak, Flathub, MangoHud, GOverlay и MangoJuice являются самостоятельными проектами. Эта страница — материал Debian Personal Setup Guide, а не официальная документация этих проектов и не заявление об их одобрении.
