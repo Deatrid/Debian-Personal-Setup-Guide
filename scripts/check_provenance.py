@@ -26,14 +26,31 @@ HASH_EXTENSIONS = {
 }
 HASH_NAMES = {".editorconfig", ".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
 
-MARKDOWN_REMOTE_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*<?https?://[^\s)>]+", re.I)
+REMOTE_RESOURCE_RE = re.compile(r"(?:https?:)?//", re.I)
+DATA_MEDIA_RE = re.compile(r"data:(?:image|audio|video)/", re.I)
+MARKDOWN_REMOTE_IMAGE_RE = re.compile(
+    r"!\[[^\]]*\]\(\s*<?(?:(?:https?:)?//|data:(?:image|audio|video)/)[^\s)>]+",
+    re.I,
+)
+MARKDOWN_IMAGE_REFERENCE_RE = re.compile(
+    r"!\[([^\]]*)\](?!\s*\()(?:(?:\s*)\[\s*([^\]]*)\s*\])?",
+    re.I,
+)
+MARKDOWN_REFERENCE_DEFINITION_RE = re.compile(
+    r"^[ \t]{0,3}\[([^\]]+)\]:\s*<?((?:https?:)?//[^\s>]+|data:(?:image|audio|video)/[^\s>]+)",
+    re.I | re.M,
+)
 HTML_MEDIA_TAG_RE = re.compile(
-    r"<\s*(?:img|image|video|audio|source|iframe|embed|object)\b[^>]*>",
+    r"<\s*(?:img|image|video|audio|source|iframe|embed|object|picture|use|feimage|track)\b[^>]*>",
     re.I | re.S,
 )
-REMOTE_MEDIA_ATTRIBUTE_RE = re.compile(
-    r"""\b(?:src|href|poster)\s*=\s*(?:"(https?://[^"]+)"|'(https?://[^']+)'|(https?://[^\s>]+))""",
+MEDIA_ATTRIBUTE_RE = re.compile(
+    r"""\b(?:src|srcset|href|xlink:href|poster|data)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))""",
     re.I | re.S,
+)
+CSS_REMOTE_RESOURCE_RE = re.compile(
+    r"""(?:url\(\s*['"]?\s*|@import\s+(?:url\(\s*)?['"]?\s*)(?:(?:https?:)?//|data:(?:image|audio|video)/)""",
+    re.I,
 )
 
 
@@ -123,10 +140,39 @@ def safe_registry_path(value: object) -> bool:
     )
 
 
+def visible_document_content(content: str) -> str:
+    """Remove comments, fenced examples, and inline code before media inspection."""
+    content = re.sub(r"<!--.*?-->", "", content, flags=re.S)
+    visible: list[str] = []
+    in_fence = False
+    fence_marker: str | None = None
+    fence_length = 0
+    backtick = chr(96)
+    fence_pattern = r"^\s{0,3}(" + backtick + r"{3,}|~{3,})"
+    for line in content.splitlines():
+        match = re.match(fence_pattern, line)
+        if match:
+            token = match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_marker = token[0]
+                fence_length = len(token)
+            elif token[0] == fence_marker and len(token) >= fence_length:
+                in_fence = False
+                fence_marker = None
+                fence_length = 0
+            visible.append("")
+            continue
+        visible.append("" if in_fence else line)
+    content = "\n".join(visible)
+    inline_code_pattern = r"(?<!" + backtick + r")" + backtick + r"+[^\n]*?" + backtick + r"+(?!"+ backtick + r")"
+    return re.sub(inline_code_pattern, "", content)
+
+
 def check_remote_embeds(paths: list[str], root: Path) -> list[str]:
-    """Reject hot-linked media so included assets remain local and auditable."""
+    """Reject remote or inline data-URI media so assets remain local and auditable."""
     errors: list[str] = []
-    document_extensions = {".md", ".html", ".htm", ".svg", ".xml"}
+    document_extensions = {".md", ".html", ".htm", ".svg", ".xml", ".css", ".scss"}
     for path in paths:
         if Path(path).suffix.lower() not in document_extensions:
             continue
@@ -134,15 +180,43 @@ def check_remote_embeds(paths: list[str], root: Path) -> list[str]:
             content = (root / path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        if MARKDOWN_REMOTE_IMAGE_RE.search(content):
+        content = visible_document_content(content)
+
+        remote_markdown_image = bool(MARKDOWN_REMOTE_IMAGE_RE.search(content))
+        if not remote_markdown_image:
+            definitions = {
+                " ".join(match.group(1).casefold().split()): match.group(2)
+                for match in MARKDOWN_REFERENCE_DEFINITION_RE.finditer(content)
+            }
+            for match in MARKDOWN_IMAGE_REFERENCE_RE.finditer(content):
+                label = match.group(2) or match.group(1)
+                target = definitions.get(" ".join(label.casefold().split()), "")
+                if REMOTE_RESOURCE_RE.search(target) or DATA_MEDIA_RE.search(target):
+                    remote_markdown_image = True
+                    break
+        if remote_markdown_image:
             errors.append(
-                f"{path}: remote Markdown images are not permitted; add a locally stored, attributed asset"
+                f"{path}: remote or inline Markdown images are not permitted; add a locally stored, attributed asset"
             )
+
+        remote_html_media = False
         for tag in HTML_MEDIA_TAG_RE.findall(content):
-            if REMOTE_MEDIA_ATTRIBUTE_RE.search(tag):
-                errors.append(
-                    f"{path}: remote embedded media is not permitted; add a locally stored, attributed asset"
-                )
+            for attribute in MEDIA_ATTRIBUTE_RE.finditer(tag):
+                value = next((item for item in attribute.groups()[1:] if item is not None), "")
+                if REMOTE_RESOURCE_RE.search(value) or DATA_MEDIA_RE.search(value):
+                    remote_html_media = True
+                    break
+            if remote_html_media:
+                break
+        if remote_html_media:
+            errors.append(
+                f"{path}: remote or inline embedded media is not permitted; add a locally stored, attributed asset"
+            )
+
+        if CSS_REMOTE_RESOURCE_RE.search(content):
+            errors.append(
+                f"{path}: remote or inline CSS media resources are not permitted; add a locally stored, attributed asset"
+            )
     return errors
 
 
