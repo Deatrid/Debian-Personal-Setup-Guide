@@ -55,6 +55,8 @@ The practical guide currently contains pages 01–09 for Debian 13 Trixie: confi
 - [SPDX Marking Policy](SPDX_POLICY.en.md)
 - [Политика маркировки SPDX — Russian](SPDX_POLICY.ru.md)
 - [CI Trust Model](CI_TRUST_MODEL.en.md)
+- [Guide Quality Assurance](QUALITY_ASSURANCE.en.md)
+- [Контроль качества руководства — Russian](QUALITY_ASSURANCE.ru.md)
 - [Модель доверия CI — Russian](CI_TRUST_MODEL.ru.md)
 - [GNU GPL v3 license text](LICENSE)
 
