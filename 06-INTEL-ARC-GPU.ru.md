@@ -113,7 +113,7 @@ lspci -nnk -d 8086:
 - `Kernel driver in use:` — драйвер, который в данный момент обслуживает устройство;
 - `Kernel modules:` — модули, которые могут поддерживать устройство, но само наличие этой строки не подтверждает, что модуль уже привязан.
 
-Сопоставь PCI ID с официальной таблицей [Intel Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) и соответствующей таблицей драйвера [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) или [Xe KMD](https://dgpu-docs.intel.com/overview/supported-hardware/xe-driver-gpus.html).
+Сопоставь PCI ID с официальной таблицей [Intel Supported Hardware](https://dgpu-docs.intel.com/overview/hardware-table.html) и соответствующей таблицей драйвера [i915 KMD](https://dgpu-docs.intel.com/overview/supported-hardware/i915-driver-gpus.html) или [Xe KMD](https://dgpu-docs.intel.com/legacy/supported-hardware/xe-driver-gpus.html).
 
 Для распространённых дискретных моделей:
 
