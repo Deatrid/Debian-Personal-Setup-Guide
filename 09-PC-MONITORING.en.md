@@ -477,3 +477,10 @@ This procedure does not add third-party APT repositories, install GPU drivers, o
 19. [GOverlay — official Nightly release](https://github.com/benjamimgois/goverlay/releases/tag/nightly) — preview builds and their checksums.
 
 Debian, KDE Plasma, Flatpak, Flathub, MangoHud, GOverlay, and MangoJuice are independent projects. This page is a Debian Personal Setup Guide project document, not official documentation from those projects and not a statement of their endorsement.
+
+## Applying changes and rebooting
+
+A system reboot is not required. After installing or updating Fastfetch, CPUFetch, btop, MangoHud, GOverlay, or MangoJuice, launch the relevant applications again.
+
+To make a game or another application load updated libraries and MangoHud settings, close it completely and launch it again. If Steam was running while overlay components were updated, exit Steam completely and reopen it. Restart the KDE Plasma session only when you changed settings that are applied at user login.
+
