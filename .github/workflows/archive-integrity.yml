@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Deatrid
+# SPDX-License-Identifier: GPL-3.0-only
+# Validate archive changes with read-only pull-request permissions.
+
+name: Archive snapshot integrity
+
+on:
+  push:
+    branches:
+      - archives
+  pull_request:
+    branches:
+      - archives
+
+permissions:
+  contents: read
+
+jobs:
+  archive-integrity:
+    name: Verify archive snapshot immutability
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the revision to validate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the main branch for source-commit verification
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+
+      - name: Build missing source archives for review
+        run: python3 scripts/build_snapshots.py
+
+      - name: Upload source archives as a review artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: snapshot-source-archives
+          path: |
+            snapshots/snapshot-2026-12-10-*/source.tar.xz
+            snapshots/snapshot-2026-12-10-*/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run archive guard tests
+        run: python3 -m unittest discover --start-directory tests --verbose
+
+      - name: Verify published snapshots are append-only
+        env:
+          ARCHIVE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_archives.py "$ARCHIVE_BASE" "$ARCHIVE_HEAD"
+
+      - name: Verify archive branch licensing and snapshot completeness
+        env:
+          ARCHIVE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_archive_compliance.py "$ARCHIVE_HEAD"
