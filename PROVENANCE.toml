@@ -95,7 +95,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "babae72b2cf386cc1fe93a9407b3ad8a7b80d3d29a475e99d6beefb702004f21"
+sha256 = "8a7d27a6d6ee26509e8303bda0c942ba71c5afa2d6e477d7f305fffd4e52b3c4"
 
 [[files]]
 path = "03-AMD-GPU-KERNEL-MESA-BACKPORTS.ru.md"
@@ -103,7 +103,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "7933589eb24c3c22cb0e5a1d20a9fd4eceeb76499b11155ff625b0e997e921aa"
+sha256 = "491b15d4f66676132c790be146577c963e41aca107d4c33149a39cd39b2ba21d"
 
 [[files]]
 path = "04-INTEL-ARC-GPU.en.md"
@@ -111,7 +111,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "92b1f480ed5cdadca3c58f86e968f447bef09e696b15a2a0ebb99a2e0d9e3e0f"
+sha256 = "f94485482b7d66702302b213fde01eadf0cc664a13b52b51b5dfc97f0072e91e"
 
 [[files]]
 path = "04-INTEL-ARC-GPU.ru.md"
@@ -119,7 +119,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "1c5133885c30e870d5c6d9115ec46333298337baf3815efa1a9e52a88092f9ba"
+sha256 = "d7ff0fa475167db48da42df35c52d5ae831f46212b7b21f4117dcf94351bff92"
 
 [[files]]
 path = "05-NVIDIA-GPU.en.md"
@@ -127,7 +127,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "78776bc5a930f4046423a5d43f7fe7ab68f93a293253a8ee03a62947005cd1ce"
+sha256 = "77b99cd72f0c8dc22aa3f2266f8b299f00dddb857cf22a049441c03a824830c7"
 
 [[files]]
 path = "05-NVIDIA-GPU.ru.md"
@@ -135,7 +135,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "7b15c235d79d8cae830d5572c3ccc4ae04057e3dcbe0fab35d48fae32a7db12a"
+sha256 = "e6e57872b6047a01127fd37012aa135f1dd66a9fbc98039d4c32c0912d0f95e6"
 
 [[files]]
 path = "06-MULTIMEDIA.en.md"
@@ -175,7 +175,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "f3d87b62375a10d1c53795587924757f256e8ee86c1bfb792ed108e511496fcc"
+sha256 = "27bae4a7a97268274ce78683d9ceb8265bbebf9879f61b18d449d4099cf1fd93"
 
 [[files]]
 path = "08-OPENJDK.ru.md"
@@ -183,7 +183,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "fe928673db84e339e1dfc22f11e135d12b74b523b942f2f47642aeb680eb4bda"
+sha256 = "963f68e23ac89a1c4776341ea74f52028794bc016d6375f267f0200261bc4972"
 
 [[files]]
 path = "09-PC-MONITORING.en.md"

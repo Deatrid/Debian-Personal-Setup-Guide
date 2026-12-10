@@ -199,10 +199,10 @@ In the output, find the name of the required installation in the first column. U
 To select a JDK:
 
 ~~~bash
-update-java-alternatives --set <name-from-first-column>
+update-java-alternatives --set NAME_FROM_FIRST_COLUMN
 ~~~
 
-Replace the text in angle brackets with the exact name shown by `update-java-alternatives --list`.
+Before running the command, replace `NAME_FROM_FIRST_COLUMN` with the exact name in the first column of `update-java-alternatives --list`. Do not enter the placeholder literally.
 
 This command switches all registered alternatives belonging to the selected Java installation, including the associated JDK tools. It is the preferred method when the runtime and compiler must be switched together.
 

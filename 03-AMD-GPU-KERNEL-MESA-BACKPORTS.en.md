@@ -139,7 +139,7 @@ If the command reports an error, fix the source entry or signature-verification 
 
 By default, Trixie Backports packages are not intended for automatic bulk upgrades of a stable system. In a typical configuration without a target release, Backports packages receive priority 100, while ordinary Debian versions receive priority 500.
 
-This procedure raises the priority only for selected components. This allows newer kernel, Mesa and AMD graphics firmware versions and, when applicable, Intel graphics firmware to be used without setting the entire Backports archive as the system target release.
+The rules raise priority for binary packages built from the `linux-signed-amd64`, `linux`, and `mesa` source packages, together with the specific AMD firmware binaries and, where applicable, Intel firmware. The entire Backports archive is not made the system target release. All three `src:` rules (`src:linux-signed-amd64:any`, `src:linux:any`, and `src:mesa:any`) are source-package selectors: each matches all binary packages built from its respective source package, not only the metapackages and graphics drivers listed below.
 
 Create a separate APT Preferences file:
 
@@ -163,7 +163,7 @@ Rule description:
 | Element | Purpose |
 |---|---|
 | `src:linux-signed-amd64:any` | Binary packages built from the `linux-signed-amd64` source package, including amd64 metapackages and signed kernel images. |
-| `src:linux:any` | Binary packages built from the `linux` source package, including versioned kernel module and header packages. |
+| `src:linux:any` | All binary packages built from the `linux` source package, including versioned kernel images, modules and headers, as well as other binary outputs from that source package. |
 | `src:mesa:any` | All binary packages built from the Mesa source package, including installed graphics libraries and drivers. |
 | `firmware-amd-graphics` | Only the AMD/ATI graphics and NPU firmware binary package. |
 | `firmware-intel-graphics` | Firmware for supported Intel integrated GPUs and IPUs; this package is only needed on systems with applicable Intel hardware. |
@@ -176,7 +176,7 @@ The `:any` suffix allows matching binary packages of all architectures, includin
 
 For firmware, only the specific binary packages `firmware-amd-graphics` and `firmware-intel-graphics` are deliberately specified. The latter is only needed when the system has applicable Intel integrated graphics. Do not replace these package names with `src:firmware-nonfree:any`: that would also raise the priority of unrelated firmware packages built from the same source package.
 
-**Important limitation:** `src:mesa:any` affects all installed binary packages built from Mesa, not only AMD-specific drivers. This also applies to systems where Mesa is used by multiple graphics devices. Therefore, review the complete proposed transaction before updating.
+**Important limitation:** all three source-package selectors have a wider scope than individual binary package names. `src:linux-signed-amd64:any`, `src:linux:any`, and `src:mesa:any` match all binary packages built from their respective source packages, including ancillary packages if installed. This does not upgrade all of Backports, but it may affect components beyond the active graphics driver. Before updating, review the complete transaction and APT candidates for installed packages.
 
 Priorities may differ from typical values if an APT target release is configured or other Preferences rules exist. Always check APT's actual decision with `apt-cache policy`.
 
