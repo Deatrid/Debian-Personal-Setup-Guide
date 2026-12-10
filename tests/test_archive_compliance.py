@@ -46,6 +46,54 @@ class ArchivePolicyTests(unittest.TestCase):
         self.assertIsNone(values)
         self.assertTrue(any("Created-UTC" in error for error in errors))
 
+    def test_manifest_accepts_branch_snapshot_with_immutable_pin(self) -> None:
+        manifest = (
+            "Snapshot: snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10\n"
+            "Source-Repository: Deatrid/Debian-Personal-Setup-Guide\n"
+            "Source-Ref: refs/heads/archive-sources/experiment-moonwell-practices-2026-12-10\n"
+            "Source-Commit: " + "b" * 40 + "\n"
+            "Created-UTC: 2026-12-10T08:52:36Z\n"
+            "Archive: source.tar.xz\n"
+            "File-Count: 40\n"
+            "Source-Branch: experiment/moonwell-practices-2026-12-10\n"
+        )
+        values, errors = compliance.parse_manifest(
+            manifest,
+            "snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10",
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            values["Source-Branch"],
+            "experiment/moonwell-practices-2026-12-10",
+        )
+
+    def test_manifest_rejects_mismatched_snapshot_directory_date(self) -> None:
+        manifest = (
+            "Snapshot: snapshot-2026-12-09-main\n"
+            "Source-Repository: Deatrid/Debian-Personal-Setup-Guide\n"
+            "Source-Ref: refs/heads/archive-sources/main-2026-12-10\n"
+            "Source-Commit: " + "c" * 40 + "\n"
+            "Created-UTC: 2026-12-10T08:52:36Z\n"
+            "Archive: source.tar.xz\n"
+            "File-Count: 40\n"
+            "Source-Branch: main\n"
+        )
+        values, errors = compliance.parse_manifest(manifest, "snapshot-2026-12-09-main")
+        self.assertIsNone(values)
+        self.assertTrue(any("directory date must match" in error for error in errors))
+
+    def test_branch_source_ref_uses_remote_tracking_namespace_after_checkout(self) -> None:
+        self.assertEqual(
+            compliance.checkout_ref(
+                "refs/heads/archive-sources/experiment-moonwell-practices-2026-12-10"
+            ),
+            "refs/remotes/origin/archive-sources/experiment-moonwell-practices-2026-12-10",
+        )
+        self.assertEqual(
+            compliance.checkout_ref("refs/tags/archive/snapshot-2026-12-10"),
+            "refs/tags/archive/snapshot-2026-12-10",
+        )
+
     def test_snapshot_requires_all_three_artifacts(self) -> None:
         errors = compliance.check_one_snapshot(
             "snapshot-2026-12-07",

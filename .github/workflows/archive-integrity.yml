@@ -30,6 +30,19 @@ jobs:
       - name: Fetch the main branch for source-commit verification
         run: git fetch --no-tags origin main:refs/remotes/origin/main
 
+      - name: Build missing source archives for review
+        run: python3 scripts/build_snapshots.py
+
+      - name: Upload source archives as a review artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: snapshot-source-archives
+          path: |
+            snapshots/snapshot-2026-12-10-*/source.tar.xz
+            snapshots/snapshot-2026-12-10-*/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run archive guard tests
         run: python3 -m unittest discover --start-directory tests --verbose
 

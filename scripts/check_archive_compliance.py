@@ -194,9 +194,13 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
         if key in values:
             errors.append(f"{folder_name}/MANIFEST.txt:{number}: duplicate key {key}")
         values[key] = value
-    if set(values) != REQUIRED_MANIFEST_KEYS:
+    allowed_key_sets = (
+        REQUIRED_MANIFEST_KEYS,
+        REQUIRED_MANIFEST_KEYS | {"Source-Branch"},
+    )
+    if set(values) not in allowed_key_sets:
         missing = sorted(REQUIRED_MANIFEST_KEYS - set(values))
-        extra = sorted(set(values) - REQUIRED_MANIFEST_KEYS)
+        extra = sorted(set(values) - (REQUIRED_MANIFEST_KEYS | {"Source-Branch"}))
         if missing:
             errors.append(f"{folder_name}/MANIFEST.txt: missing keys: {', '.join(missing)}")
         if extra:
@@ -217,7 +221,10 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
     except ValueError:
         errors.append(f"{folder_name}/MANIFEST.txt: Created-UTC must be an ISO 8601 timestamp with timezone")
         created = None
-    date_match = re.fullmatch(r"snapshot-(\d{4}-\d{2}-\d{2})", folder_name)
+    date_match = re.fullmatch(
+        r"snapshot-(\d{4}-\d{2}-\d{2})(?:-([a-z0-9]+(?:-[a-z0-9]+)*))?",
+        folder_name,
+    )
     if date_match:
         try:
             folder_date = date.fromisoformat(date_match.group(1))
@@ -234,8 +241,23 @@ def parse_manifest(content: str, folder_name: str) -> tuple[dict[str, str] | Non
     except ValueError:
         errors.append(f"{folder_name}/MANIFEST.txt: File-Count must be a positive integer")
     source_ref = values.get("Source-Ref", "")
-    if source_ref != "refs/heads/main" and not re.fullmatch(r"refs/tags/[A-Za-z0-9._/-]+", source_ref):
-        errors.append(f"{folder_name}/MANIFEST.txt: Source-Ref must be refs/heads/main or a full refs/tags/<name>")
+    is_main_ref = source_ref == "refs/heads/main"
+    is_archive_pin = bool(re.fullmatch(
+        r"refs/heads/archive-sources/[A-Za-z0-9][A-Za-z0-9._/-]*", source_ref
+    ))
+    is_tag_ref = bool(re.fullmatch(r"refs/tags/[A-Za-z0-9._/-]+", source_ref))
+    if not (is_main_ref or is_archive_pin or is_tag_ref):
+        errors.append(
+            f"{folder_name}/MANIFEST.txt: Source-Ref must be refs/heads/main, "
+            "refs/heads/archive-sources/<name>, or a full refs/tags/<name>"
+        )
+    source_branch = values.get("Source-Branch")
+    if source_branch is not None:
+        branch_parts = source_branch.split("/")
+        if not source_branch or any(part in {"", ".", ".."} for part in branch_parts):
+            errors.append(f"{folder_name}/MANIFEST.txt: Source-Branch must be a valid branch name")
+        if not is_archive_pin:
+            errors.append(f"{folder_name}/MANIFEST.txt: Source-Branch requires an archive-sources pin ref")
     return (values if not errors else None), errors
 
 
@@ -361,6 +383,13 @@ def validate_archive_bytes(data: bytes, expected: dict[str, tuple[str, str]], fo
         errors.append(f"{folder_name}/source.tar.xz: unexpected file: {path}")
     return errors
 
+def checkout_ref(source_ref: str) -> str:
+    """Map a manifest branch pin to the remote-tracking ref created by checkout."""
+    prefix = "refs/heads/archive-sources/"
+    if source_ref.startswith(prefix):
+        return "refs/remotes/origin/" + source_ref.removeprefix("refs/heads/")
+    return source_ref
+
 def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     if set(files) != REQUIRED_SNAPSHOT_FILES:
@@ -397,8 +426,10 @@ def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROO
             errors.append(f"{folder_name}: cannot verify origin/main: {error}")
     else:
         try:
-            tagged_commit = git_output(["rev-parse", "--verify", f"{source_ref}^{{commit}}"], root).decode("ascii").strip()
-            if tagged_commit != source_commit:
+            pinned_commit = git_output(
+                ["rev-parse", "--verify", f"{checkout_ref(source_ref)}^{{commit}}"], root
+            ).decode("ascii").strip()
+            if pinned_commit != source_commit:
                 errors.append(f"{folder_name}: Source-Ref does not resolve to Source-Commit")
         except RuntimeError:
             errors.append(f"{folder_name}: Source-Ref does not resolve to a commit")

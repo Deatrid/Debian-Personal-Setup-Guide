@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-docs-first-guide-page-apt-sources
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/docs-first-guide-page-apt-sources-2026-12-10
+Source-Commit: 4fc09f89ba971029e05f6acea3129272a28f1a5d
+Created-UTC: 2026-12-10T08:54:03Z
+Archive: source.tar.xz
+File-Count: 36
+Source-Branch: docs/first-guide-page-apt-sources
