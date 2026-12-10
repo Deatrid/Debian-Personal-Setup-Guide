@@ -53,6 +53,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Установка и выбор версий OpenJDK в Debian 13 (Trixie)](08-OPENJDK.ru.md)
 - [English edition: Installing and selecting OpenJDK versions on Debian 13 (Trixie)](08-OPENJDK.en.md)
 
+## Ninth guide page / Девятая страница руководства
+
+- [Русская редакция: Мониторинг ресурсов ПК и игровой производительности в Debian 13 (Trixie)](09-PC-MONITORING.ru.md)
+- [English edition: Monitoring PC resources and gaming performance on Debian 13 (Trixie)](09-PC-MONITORING.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
