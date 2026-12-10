@@ -48,6 +48,11 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Настройка графического стека дискретных NVIDIA GPU в Debian 13 (Trixie)](07-NVIDIA-GPU.ru.md)
 - [English edition: NVIDIA discrete GPU graphics stack on Debian 13 (Trixie)](07-NVIDIA-GPU.en.md)
 
+## Eighth guide page / Восьмая страница руководства
+
+- [Русская редакция: Установка и выбор версий OpenJDK в Debian 13 (Trixie)](08-OPENJDK.ru.md)
+- [English edition: Installing and selecting OpenJDK versions on Debian 13 (Trixie)](08-OPENJDK.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
