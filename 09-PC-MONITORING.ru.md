@@ -37,7 +37,7 @@ Fastfetch и CPUFetch выводят преимущественно справо
 - используй Debian GNU/Linux 13 Trixie с KDE Plasma;
 - выполни первую страницу руководства — [настройку официальных источников APT](01-APT-SOURCES.ru.md);
 - убедись, что APT получает индексы пакетов без ошибок;
-- для установки MangoJuice или MangoHud в Flatpak заранее выполни [вторую страницу руководства — подключение Flatpak и Flathub](02-FLATPAK.ru.md).
+- для установки MangoJuice или MangoHud в Flatpak заранее выполни [вторую страницу руководства — подключение Flatpak и Flathub](07-FLATPAK.ru.md).
 
 Открой Konsole и получи root-сессию:
 
