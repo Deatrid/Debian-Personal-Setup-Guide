@@ -296,6 +296,26 @@ class MarkdownTests(unittest.TestCase):
             errors = self.scan(root)
             self.assertTrue(any("symbolic link" in error for error in errors))
 
+    def test_local_link_through_a_symlink_directory_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "target/page.md", "# Page\\n")
+            (root / "linked-dir").symlink_to(root / "target", target_is_directory=True)
+            self.write(root, "guide.md", "# Guide\\n\\n[Page](linked-dir/page.md)\\n")
+            errors = self.scan(root)
+            self.assertTrue(any("symbolic link" in error for error in errors))
+
+    def test_markdown_source_symlink_is_rejected_before_read(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            root = parent / "repository"
+            root.mkdir()
+            outside = parent / "outside.md"
+            outside.write_text("# Outside\\n", encoding="utf-8")
+            (root / "guide.md").symlink_to(outside)
+            errors = self.scan(root)
+            self.assertTrue(any("symbolic link" in error for error in errors))
+
     def test_labelled_switch_to_the_paired_document_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

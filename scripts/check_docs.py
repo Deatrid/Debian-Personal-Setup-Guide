@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,10 +37,36 @@ def fail(message: str) -> None:
     ERRORS.append(message)
 
 
+def safe_path(root: Path, path: str) -> Path | None:
+    """Resolve a repository-relative path without following symbolic links."""
+    relative = PurePosixPath(path)
+    if relative.is_absolute() or "\\" in path:
+        fail(f"{path}: path is not a safe repository-relative path")
+        return None
+
+    candidate = root.joinpath(*relative.parts)
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            fail(f"{path}: symbolic links are not permitted in validated paths")
+            return None
+
+    try:
+        candidate.resolve(strict=False).relative_to(root.resolve())
+    except (OSError, ValueError):
+        fail(f"{path}: path escapes the repository or cannot be resolved safely")
+        return None
+    return candidate
+
+
 def read(path: str, root: Path | None = None) -> str | None:
     root = ROOT if root is None else root
+    source = safe_path(root, path)
+    if source is None:
+        return None
     try:
-        return (root / path).read_text(encoding="utf-8")
+        return source.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         fail(f"{path}: not UTF-8 text; use a matching .license sidecar")
     except OSError as error:
@@ -199,7 +225,7 @@ def load_policy(paths: set[str], root: Path | None = None) -> dict[str, dict]:
         if kind != "third-party" or set(entry) != {"classification", "reason", "source", "license", "copyright"}:
             fail(f"{POLICY}: invalid third-party entry for {path}")
             continue
-        source = urlparse(entry["source"]) if isinstance(entry["source"], str) else None
+        source = urlsplit(entry["source"]) if isinstance(entry["source"], str) else None
         notices = entry["copyright"]
         if not source or source.scheme != "https" or not source.netloc:
             fail(f"{POLICY}: {path} requires an HTTPS source")
@@ -446,16 +472,13 @@ def check_markdown(paths: list[str], root: Path | None = None) -> None:
             if not parsed.path:
                 continue
 
-            candidate = (root / path).parent / unquote(parsed.path)
-            try:
-                candidate.resolve(strict=False).relative_to(root_resolved)
-            except (OSError, ValueError):
-                fail(f"{path}: local link escapes repository: {target}")
+            relative_target = (
+                PurePosixPath(path).parent / PurePosixPath(unquote(parsed.path))
+            ).as_posix()
+            candidate = safe_path(root, relative_target)
+            if candidate is None:
                 continue
-
-            if candidate.is_symlink():
-                fail(f"{path}: local link resolves through a symbolic link: {target}")
-            elif not candidate.is_file():
+            if not candidate.is_file():
                 fail(f"{path}: local link target does not exist as a file: {target}")
 
     pairs = discover_localization_pairs(paths)
@@ -497,6 +520,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT,
                         help="repository tree to validate (defaults to the validator's own checkout)")
     args = parser.parse_args()
+    ERRORS.clear()
     root = args.root.resolve()
     if not root.is_dir():
         print(f"Documentation checks failed: repository path does not exist: {root}", file=sys.stderr)
