@@ -198,7 +198,7 @@ If the command fails, first correct the source entry or signature verification p
 
 By default, Trixie Backports packages are not intended for automatic bulk upgrades of the stable system. In a typical configuration without a target release, Backports versions have priority 100, while versions from the regular Debian archive have priority 500.
 
-The rules raise priority for binary packages built from the `linux-signed-amd64`, `linux`, and `mesa` source packages, together with the specific Intel firmware binary package. The entire Backports archive is not made the system's target release. However, `src:linux:any` and `src:mesa:any` are source-package selectors: they match all binary packages built from those source packages, not only the metapackages and graphics drivers listed below.
+The rules raise priority for binary packages built from the `linux-signed-amd64`, `linux`, and `mesa` source packages, together with the specific Intel firmware binary package. The entire Backports archive is not made the system's target release. All three `src:` rules (`src:linux-signed-amd64:any`, `src:linux:any`, and `src:mesa:any`) are source-package selectors: each matches all binary packages built from its respective source package, not only the metapackages and graphics drivers listed below.
 
 Create a separate APT Preferences file:
 
@@ -232,7 +232,7 @@ Two kernel source selectors are listed: the `linux-image-amd64` metapackage is b
 
 For firmware, the rule deliberately names the `firmware-intel-graphics` binary package rather than the entire `firmware-nonfree` source package. The latter also includes firmware unrelated to Intel Arc.
 
-**Important limitation:** both source-package selectors have a wider scope than individual binary package names. `src:linux:any` and `src:mesa:any` match all binary packages built from their respective source packages, including ancillary packages if installed. This does not upgrade all of Backports, but it may affect components beyond the active graphics driver. Before updating, review the complete APT transaction and candidates for installed packages.
+**Important limitation:** all three source-package selectors have a wider scope than individual binary package names. `src:linux-signed-amd64:any`, `src:linux:any`, and `src:mesa:any` match all binary packages built from their respective source packages, including ancillary packages if installed. This does not upgrade all of Backports, but it may affect components beyond the active graphics driver. Before updating, review the complete APT transaction and candidates for installed packages.
 
 The `intel-media-va-driver` package is deliberately not included in this rule. It is installed separately for VA-API, and the availability of a Backports version must be checked in APT's actual output. Do not raise the priority of all packages from `intel-media-driver` or `firmware-nonfree` without checking which binary packages would be affected.
 
