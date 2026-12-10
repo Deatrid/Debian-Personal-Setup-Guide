@@ -433,11 +433,19 @@ If `Secure Boot` is enabled, Debian's DKMS setup provides a Machine Owner Key (`
 ls -l /var/lib/dkms/mok.*
 ~~~
 
-If the public certificate /var/lib/dkms/mok.pub exists and has not yet been enrolled in the `firmware`, request enrollment:
+If the public certificate `/var/lib/dkms/mok.pub` exists, first check whether it is enrolled:
+
+~~~bash
+mokutil --test-key /var/lib/dkms/mok.pub
+~~~
+
+This command checks whether the key is present in the enrolled MOK list. If the key is already enrolled, do not import it again: finish this section and perform one reboot before checking the driver in Section 10. If the key is not enrolled yet, request its import:
 
 ~~~bash
 mokutil --import /var/lib/dkms/mok.pub
 ~~~
+
+See [mokutil(1), Debian Trixie](https://manpages.debian.org/trixie/mokutil/mokutil.1.en.html) for the command options.
 
 Set a one-time password for the enrollment procedure and reboot. In the EFI `MOK` Manager screen, select the key enrollment operation (Enroll `MOK`), confirm the import, and enter the password set when running `mokutil`.
 
