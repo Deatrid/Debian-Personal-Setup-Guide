@@ -141,8 +141,8 @@ Create a separate APT Preferences file:
 
 ~~~bash
 cat > /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref <<'EOF'
-Explanation: Prefer Trixie Backports for the selected AMD graphics stack components.
-Package: src:linux-signed-amd64:any src:linux:any src:mesa:any firmware-amd-graphics
+Explanation: Prefer Trixie Backports for the AMD graphics stack and optional Intel iGPU firmware.
+Package: src:linux-signed-amd64:any src:linux:any src:mesa:any firmware-amd-graphics firmware-intel-graphics
 Pin: release n=trixie-backports
 Pin-Priority: 990
 EOF
@@ -162,6 +162,7 @@ Rule description:
 | `src:linux:any` | Binary packages built from the `linux` source package, including versioned kernel module and header packages. |
 | `src:mesa:any` | All binary packages built from the Mesa source package, including installed graphics libraries and drivers. |
 | `firmware-amd-graphics` | Only the AMD/ATI graphics and NPU firmware binary package. |
+| `firmware-intel-graphics` | Firmware for supported Intel integrated GPUs and IPUs; this package is only needed on systems with applicable Intel hardware. |
 | `Pin: release n=trixie-backports` | Restricts the rule to versions from Trixie Backports. |
 | `Pin-Priority: 990` | Makes matching Backports versions preferred candidates without automatically permitting a downgrade. |
 
@@ -169,7 +170,7 @@ Both kernel source-package rules are needed: amd64 metapackages and signed image
 
 The `:any` suffix allows matching binary packages of all architectures, including 32-bit Mesa libraries on a 64-bit system.
 
-For firmware, only the `firmware-amd-graphics` binary package is deliberately specified. Do not replace it with `src:firmware-nonfree:any`: that would also raise the priority of other firmware packages built from the same source package.
+For firmware, only the specific binary packages `firmware-amd-graphics` and `firmware-intel-graphics` are deliberately specified. The latter is only needed when the system has applicable Intel integrated graphics. Do not replace these package names with `src:firmware-nonfree:any`: that would also raise the priority of unrelated firmware packages built from the same source package.
 
 **Important limitation:** `src:mesa:any` affects all installed binary packages built from Mesa, not only AMD-specific drivers. This also applies to systems where Mesa is used by multiple graphics devices. Therefore, review the complete proposed transaction before updating.
 
@@ -310,6 +311,117 @@ Check the running kernel version:
 ~~~bash
 uname -r
 ~~~
+
+### 8.1. Hybrid graphics: an Intel/AMD integrated GPU alongside a discrete AMD GPU
+
+This subsection is for systems where an Intel or AMD integrated GPU (iGPU) and a discrete AMD GPU (dGPU) are both available. Both adapters can be managed by their respective drivers and used by applications. Having two GPUs does not automatically combine their computing performance: an application normally renders on one selected adapter unless it explicitly supports multi-GPU rendering.
+
+**1. Identify both graphics devices and their drivers.**
+
+Run as the regular user:
+
+~~~bash
+LC_ALL=C lspci -nnk | grep -A3 -E 'VGA compatible controller|3D controller|Display controller'
+~~~
+
+For AMD, the expected driver is usually `Kernel driver in use: amdgpu`. For Intel, the driver may be `i915` or `xe`, depending on the GPU generation and support in the running kernel. Check the `Kernel driver in use` line, not only `Kernel modules`.
+
+Do not disable the iGPU in UEFI/BIOS or blacklist `i915`, `xe`, or `amdgpu` if you intend to use the corresponding device. Do not add parameters that force driver selection unless they are known to be necessary for the specific hardware.
+
+**2. Firmware for the integrated GPU.**
+
+- For an AMD iGPU, firmware required by supported devices is included in `firmware-amd-graphics`, which is already covered by this guide.
+- For an Intel iGPU, Debian provides the separate `firmware-intel-graphics` package for devices supported by `i915` or `xe`.
+
+Check the APT candidate after refreshing package indexes:
+
+~~~bash
+apt-cache policy firmware-intel-graphics
+~~~
+
+If the system has an Intel iGPU that requires this package, install it from a root session:
+
+~~~bash
+apt install firmware-intel-graphics
+~~~
+
+The APT Preferences rule in section 5 includes `firmware-intel-graphics` alongside the AMD firmware package. Therefore, when a suitable version is available and Trixie Backports is enabled, APT can select the Backports version according to the configured priority. Systems without an Intel GPU do not need to install this package.
+
+**3. Mesa user-space graphics drivers.**
+
+There is no need to look for a separate third-party Mesa repository for each GPU. In Debian, `libgl1-mesa-dri` contains Intel DRI modules such as `iris` and `crocus`, and AMD modules such as `radeonsi`. The `mesa-vulkan-drivers` package contains Vulkan ICDs for Intel and AMD, including `intel` and `radeon`. A single Mesa installation can therefore serve both supported adapters.
+
+Check that the main packages are available:
+
+~~~bash
+apt-cache policy libgl1-mesa-dri mesa-vulkan-drivers
+~~~
+
+If they are not installed, install them in a root session:
+
+~~~bash
+apt install libgl1-mesa-dri mesa-vulkan-drivers
+~~~
+
+Updates to these packages from Trixie Backports are already covered by the `src:mesa:any` rule in section 5.
+
+**4. Select a GPU for an individual application.**
+
+Mesa provides the `DRI_PRIME` environment variable to select a graphics adapter other than the default GPU. It applies to Mesa OpenGL and Vulkan. The simplest example launches an application on the first detected non-default GPU:
+
+~~~bash
+DRI_PRIME=1 application-name
+~~~
+
+The value `1` means the first GPU other than the default; it does not guarantee that the selected device is the discrete AMD card. With multiple adapters, a device can also be selected by its PCI address using Mesa's syntax:
+
+~~~bash
+DRI_PRIME=pci-0000_03_00_0 application-name
+~~~
+
+Replace the example with the target GPU's PCI address in the format described by the Mesa documentation. For Vulkan, `DRI_PRIME` changes the order in which physical devices are enumerated; the `!` suffix exposes only the selected adapter to the application:
+
+~~~bash
+env DRI_PRIME='1!' vulkaninfo --summary
+~~~
+
+**5. Select a GPU with switcheroo-control (optional).**
+
+Debian 13 Trixie provides `switcheroo-control`, a D-Bus service for systems with integrated and discrete graphics, together with the `switcherooctl` utility. It is not required for the `DRI_PRIME` environment variable itself: Mesa GPU selection can be used without installing this package.
+
+Install it in a root session if you need the service and command-line GPU selection interface:
+
+~~~bash
+apt install switcheroo-control
+~~~
+
+After installation, leave the root session and list the available adapters:
+
+~~~bash
+switcherooctl list
+~~~
+
+The list shows device identifiers; use the identifier corresponding to the target GPU. For example, if the discrete AMD card has identifier `1`, launch an application on it with:
+
+~~~bash
+switcherooctl launch --gpu=1 glxinfo -B
+~~~
+
+To inspect Vulkan:
+
+~~~bash
+switcherooctl launch --gpu=1 vulkaninfo --summary
+~~~
+
+Here, `1` is only an example: use the identifier shown by your own `switcherooctl list` output. `glxinfo` is provided by the `mesa-utils` package; `vulkaninfo` is provided by `vulkan-tools`, installed in section 10.
+
+**Important note about the default GPU.** Debian's package description states that `switcheroo-control` is intended to use the integrated GPU by default on systems with both integrated and discrete graphics, to save power, while allowing individual applications to run on the discrete GPU. This component is therefore optional and is primarily intended for hybrid laptops and similar configurations. On a desktop where the monitor is connected directly to the discrete graphics card, do not install it automatically: first identify the default GPU and verify the actual renderer.
+
+According to Mesa's documentation, the default GPU is the adapter used by Wayland/Xorg or connected to a display. Therefore, when a monitor is connected to the discrete AMD card, that card may be the default GPU and `DRI_PRIME=1` may select the integrated adapter instead. Do not copy GPU-switching commands without checking `switcherooctl list` and the actual renderer.
+
+**6. Hardware video decoding is a separate task.**
+
+`DRI_PRIME` selects a GPU for Mesa OpenGL/Vulkan and does not guarantee that VA-API will use the same adapter. This guide covers `mesa-va-drivers` / `mesa-libgallium` for AMD. For supported Intel integrated graphics, Debian provides the separate `intel-media-va-driver` package; install it only when Intel GPU VA-API support is required and the device is within the package's support scope. Verify VA-API with `vainfo`, as described in section 9.
 
 ## 9. Extended VA-API support
 
@@ -731,6 +843,14 @@ At the review date, Debian 13 Trixie is the current stable release, and its late
 30. [LACT — Hardware Support](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Hardware-Support.md) — upstream compatibility matrix for AMD RDNA4/RX 9000 and kernel requirements for fan control and Zero RPM.
 31. [LACT — Overclocking on AMD](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Overclocking-(AMD).md) — upstream instructions for enabling AMDGPU Overdrive and ppfeaturemask.
 32. [LACT v0.10.1 Release](https://github.com/ilya-zlobintsev/LACT/releases/tag/v0.10.1) — Debian 13 amd64 package name and published SHA-256 checksum.
+33. [Debian Packages — switcheroo-control, Trixie](https://packages.debian.org/trixie/amd64/switcheroo-control) — service purpose and documented default behaviour on dual-GPU systems.
+34. [Debian Sources — switcherooctl(1), switcheroo-control 2.6-3](https://sources.debian.org/src/switcheroo-control/2.6-3/docs/switcherooctl.xml/) — `list` and `launch` commands and GPU identifier selection.
+35. [Mesa Documentation — Environment Variables](https://docs.mesa3d.org/envvars.html) — `DRI_PRIME` syntax for OpenGL/Vulkan and PCI-address GPU selection.
+36. [Debian Packages — libgl1-mesa-dri file list, Trixie amd64](https://packages.debian.org/trixie/amd64/libgl1-mesa-dri/filelist) — Intel and AMD Mesa DRI modules in the same package.
+37. [Debian Packages — mesa-vulkan-drivers file list, Trixie amd64](https://packages.debian.org/trixie/amd64/mesa-vulkan-drivers/filelist) — Intel and Radeon Vulkan ICDs in the same package.
+38. [Debian Packages — firmware-intel-graphics, Trixie](https://packages.debian.org/trixie/amd64/firmware-intel-graphics) — firmware for Intel iGPUs and IPUs supported by i915/xe and the listed drivers.
+39. [Debian Packages — firmware-intel-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-intel-graphics) — Intel graphics firmware package in Backports.
+40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — VA-API driver for supported Intel Gen8+ graphics.
 
 Package versions in Debian and Backports change. Before installing, use the local `apt-cache policy` output after a successful `apt update` rather than relying on package versions in examples or third-party instructions.
 
