@@ -127,7 +127,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "4da5161b2e7351ba1a48a5bc40f676d2a4343ec03c8d3a390b69c97f02eb5d11"
+sha256 = "77b99cd72f0c8dc22aa3f2266f8b299f00dddb857cf22a049441c03a824830c7"
 
 [[files]]
 path = "05-NVIDIA-GPU.ru.md"
@@ -135,7 +135,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "7b15c235d79d8cae830d5572c3ccc4ae04057e3dcbe0fab35d48fae32a7db12a"
+sha256 = "e6e57872b6047a01127fd37012aa135f1dd66a9fbc98039d4c32c0912d0f95e6"
 
 [[files]]
 path = "06-MULTIMEDIA.en.md"
