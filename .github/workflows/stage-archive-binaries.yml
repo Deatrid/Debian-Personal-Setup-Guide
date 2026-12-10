@@ -122,6 +122,11 @@ jobs:
               "snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10",
               "snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10",
               "snapshot-2026-12-10-review-guide-publication-2026-12-10",
+              "snapshot-2026-12-10-main-after-archive-infrastructure",
+              "snapshot-2026-12-10-automation-archive-artifact-staging",
+              "snapshot-2026-12-10-automation-archive-integrity-default-branch",
+              "snapshot-2026-12-10-automation-fix-stale-archive-artifact-import",
+              "snapshot-2026-12-10-automation-fix-archive-pin-remote-ref",
           }
           actual_directories = {item.name for item in artifact_root.iterdir() if item.is_dir()}
           if actual_directories != directories:
