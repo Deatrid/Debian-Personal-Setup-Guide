@@ -37,6 +37,12 @@ A personal, bilingual project for developing a practical and verifiable setup gu
 - [Русская редакция: Настройка и обновление графического стека AMD GPU в Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.ru.md)
 - [English edition: AMD GPU graphics stack on Debian 13 (Trixie)](05-KERNEL-MESA-BACKPORTS.en.md)
 
+
+## Sixth guide page / Шестая страница руководства
+
+- [Русская редакция: Настройка графического стека дискретных Intel Arc GPU в Debian 13 (Trixie)](06-INTEL-ARC-GPU.ru.md)
+- [English edition: Intel Arc discrete GPU graphics stack on Debian 13 (Trixie)](06-INTEL-ARC-GPU.en.md)
+
 ## Project documents
 
 - [Project principles — Russian](PROJECT_PRINCIPLES.ru.md)
