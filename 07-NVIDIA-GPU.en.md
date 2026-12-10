@@ -401,13 +401,13 @@ dkms status
 
 The output should contain an NVIDIA entry for the kernel against which the module was built. If the build failed, do not proceed to desktop configuration. First check the header/kernel match, kernel version, and DKMS build log.
 
-Reboot after the installation is complete:
+If `Secure Boot` is disabled, reboot after the module has built successfully so that the system starts with the NVIDIA module loaded:
 
 ~~~bash
 reboot
 ~~~
 
-A reboot is required to start the system with the NVIDIA module loaded.
+If `Secure Boot` is enabled, do not reboot at this point. Continue to Section 9 first: if MOK import is required, reboot after running `mokutil --import`; that same reboot also allows the NVIDIA module to load. If no new import is needed, perform one reboot after completing Section 9.
 
 ## 9. `Secure Boot` and DKMS module signing
 
@@ -671,3 +671,14 @@ At the review date, the current Debian Stable release is Debian 13 Trixie, point
 ---
 
 Debian, NVIDIA, and the Linux Kernel are independent projects. This page is a Debian Personal Setup Guide resource; it is not official Debian Project or NVIDIA documentation and does not claim their endorsement or affiliation.
+
+## Applying changes and rebooting
+
+Do not perform two consecutive reboots when one is sufficient:
+
+- If `Secure Boot` is disabled, the reboot in Section 8.3 after a successful DKMS module build is sufficient.
+- If `Secure Boot` is enabled and MOK enrollment is required, skip the reboot in Section 8.3, continue to Section 9, and run `mokutil --import`. Then reboot once and confirm key enrollment in the EFI MOK Manager. This same reboot also allows the installed NVIDIA module to load.
+- If the MOK key is already enrolled and no new import is needed, perform one reboot after completing the checks in Section 9 and before checking the driver in Section 10.
+
+For later updates that install a new kernel or NVIDIA module, reboot after the corresponding DKMS build succeeds so the module can be loaded for the active kernel. MOK enrollment and loading signed modules are documented in the [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot).
+
