@@ -26,13 +26,13 @@ HASH_EXTENSIONS = {
 }
 HASH_NAMES = {".editorconfig", ".gitattributes", ".gitignore", "Dockerfile", "Makefile"}
 
-MARKDOWN_REMOTE_IMAGE_RE = re.compile(r"!\\[[^\\]]*\\]\\(\\s*<?https?://[^\\s)>]+", re.I)
+MARKDOWN_REMOTE_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*<?https?://[^\s)>]+", re.I)
 HTML_MEDIA_TAG_RE = re.compile(
-    r"<\\s*(?:img|image|video|audio|source|iframe|embed|object)\\b[^>]*>",
+    r"<\s*(?:img|image|video|audio|source|iframe|embed|object)\b[^>]*>",
     re.I | re.S,
 )
 REMOTE_MEDIA_ATTRIBUTE_RE = re.compile(
-    r"""\\b(?:src|href|poster)\\s*=\\s*(?:"(https?://[^"]+)"|'(https?://[^']+)'|(https?://[^\\s>]+))""",
+    r"""\b(?:src|href|poster)\s*=\s*(?:"(https?://[^"]+)"|'(https?://[^']+)'|(https?://[^\s>]+))""",
     re.I | re.S,
 )
 
