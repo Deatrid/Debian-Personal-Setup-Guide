@@ -383,6 +383,13 @@ def validate_archive_bytes(data: bytes, expected: dict[str, tuple[str, str]], fo
         errors.append(f"{folder_name}/source.tar.xz: unexpected file: {path}")
     return errors
 
+def checkout_ref(source_ref: str) -> str:
+    """Map a manifest branch pin to the remote-tracking ref created by checkout."""
+    prefix = "refs/heads/archive-sources/"
+    if source_ref.startswith(prefix):
+        return "refs/remotes/origin/" + source_ref.removeprefix("refs/heads/")
+    return source_ref
+
 def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     if set(files) != REQUIRED_SNAPSHOT_FILES:
@@ -420,7 +427,7 @@ def check_one_snapshot(folder_name: str, files: dict[str, str], root: Path = ROO
     else:
         try:
             pinned_commit = git_output(
-                ["rev-parse", "--verify", f"{source_ref}^{{commit}}"], root
+                ["rev-parse", "--verify", f"{checkout_ref(source_ref)}^{{commit}}"], root
             ).decode("ascii").strip()
             if pinned_commit != source_commit:
                 errors.append(f"{folder_name}: Source-Ref does not resolve to Source-Commit")

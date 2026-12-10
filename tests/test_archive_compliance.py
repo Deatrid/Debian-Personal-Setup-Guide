@@ -82,6 +82,18 @@ class ArchivePolicyTests(unittest.TestCase):
         self.assertIsNone(values)
         self.assertTrue(any("directory date must match" in error for error in errors))
 
+    def test_branch_source_ref_uses_remote_tracking_namespace_after_checkout(self) -> None:
+        self.assertEqual(
+            compliance.checkout_ref(
+                "refs/heads/archive-sources/experiment-moonwell-practices-2026-12-10"
+            ),
+            "refs/remotes/origin/archive-sources/experiment-moonwell-practices-2026-12-10",
+        )
+        self.assertEqual(
+            compliance.checkout_ref("refs/tags/archive/snapshot-2026-12-10"),
+            "refs/tags/archive/snapshot-2026-12-10",
+        )
+
     def test_snapshot_requires_all_three_artifacts(self) -> None:
         errors = compliance.check_one_snapshot(
             "snapshot-2026-12-07",
