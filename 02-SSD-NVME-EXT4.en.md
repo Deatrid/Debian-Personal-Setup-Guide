@@ -14,7 +14,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
-> This is the third practical page of the guide. It targets an existing Debian 13 Trixie installation with ext4 on an NVMe SSD. Its purpose is to inspect the configuration, enable suitable drive maintenance, and avoid settings that have no demonstrated benefit or alter data-safety guarantees.
+> This is the second practical page of the guide. It targets an existing Debian 13 Trixie installation with ext4 on an NVMe SSD. Its purpose is to inspect the configuration, enable suitable drive maintenance, and avoid settings that have no demonstrated benefit or alter data-safety guarantees.
 
 ## 1. Purpose and scope
 

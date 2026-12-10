@@ -327,7 +327,7 @@ MangoJuice is a separate application for editing MangoHud settings. Its upstream
 
 Unlike GOverlay, MangoJuice does not replace MangoHud itself: the overlay must be installed separately. This guide has already installed MangoHud from APT.
 
-MangoJuice is distributed through Flathub rather than as a Debian Trixie package. If Flathub has already been configured system-wide by following the second guide page, open a root session:
+MangoJuice is distributed through Flathub rather than as a Debian Trixie package. If Flathub has already been configured system-wide by following page 07, open a root session:
 
 ~~~bash
 su -
@@ -353,7 +353,7 @@ Launch MangoJuice from the KDE Plasma application menu as the regular user.
 
 The launch option described in section 5 is intended for a regular Steam installation. For the Flatpak version of Steam, MangoHud must also be available inside the Flatpak environment.
 
-Make sure Flathub is configured according to the second guide page. Then open a root session:
+Make sure Flathub is configured according to page 07. Then open a root session:
 
 ~~~bash
 su -

@@ -140,7 +140,7 @@ Check the running kernel:
 uname -r
 ~~~
 
-If the kernel was updated through `Trixie Backports` as described on page 03 or 04, first confirm that the system is actually running the installed kernel version. DKMS needs headers matching the kernel in use.
+If the kernel was previously updated through `Trixie Backports`, first confirm that the system is actually running the installed kernel version. DKMS needs headers matching the kernel in use.
 
 ## 4. Enabling the Debian archive components
 
@@ -247,7 +247,7 @@ The :any suffix allows the rule to match binary packages of any architecture. Th
 
 The rule deliberately does not use Package: * and does not make all of `Trixie Backports` the system's target release. Do not broaden the rule to all `non-free` or `contrib` packages, or to unrelated source packages.
 
-Kernel and header preferences created on page 03 must remain separate. Do not remove them to install NVIDIA: DKMS must build the module for the kernel that the system is running.
+Any APT preferences previously created for the kernel and its headers must remain separate from NVIDIA package preferences. Do not remove them to install NVIDIA: DKMS must build the module for the kernel that the system is running.
 
 ## 6. Checking APT candidates
 

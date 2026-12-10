@@ -150,7 +150,7 @@ These are BIOS/UEFI settings, not APT settings or a Debian package. Do not chang
 
 ## 5. Enabling official Trixie Backports
 
-If Trixie Backports has already been enabled as described on guide page 03, do not add the source again. First inspect existing entries:
+If Trixie Backports has already been enabled, do not add the source again. First inspect existing entries:
 
 ~~~bash
 grep -Rni "trixie-backports" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null || true
