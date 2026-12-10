@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only
 **Primary edition:** Russian  
 **Russian original:** [01. Настройка официальных источников APT](01-APT-SOURCES.ru.md)  
 **Target system:** Debian GNU/Linux 13 (Trixie)  
-**Reviewed:** 2026-12-09  
+**Reviewed:** 2026-12-10  
 **License:** GPL-3.0-only
 
 > This is the first practical page of the guide. It targets a fresh Debian 13 Trixie installation and explains how to configure official Debian network archives. It is not an upgrade guide for moving Debian 12 to Debian 13.
@@ -103,17 +103,22 @@ This procedure uses one set of official Debian network sources. Before continuin
 
 ### 4.1. Creating a backup
 
-Create backups of the original files, if they exist:
+Create a backup of the current APT source configuration. It saves `/etc/apt/sources.list` (if the file exists) and the entire `/etc/apt/sources.list.d` directory, including all `.list` and `.sources` files:
 
-    BACKUP_SUFFIX="$(date +%Y%m%d-%H%M%S)"
-    for FILE in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do
-        if [ -f "$FILE" ]; then
-            cp -a "$FILE" "$FILE.bak.$BACKUP_SUFFIX"
-            printf 'Backup created: %s\n' "$FILE.bak.$BACKUP_SUFFIX"
-        fi
-    done
+    BACKUP_DIR="/root/apt-sources-backup-$(date +%Y%m%d-%H%M%S)"
+    install -d -m 700 "$BACKUP_DIR"
 
-The backup is stored next to the original file. Do not delete it until the new configuration has been verified.
+    if [ -f /etc/apt/sources.list ]; then
+        cp -a /etc/apt/sources.list "$BACKUP_DIR/"
+    fi
+
+    if [ -d /etc/apt/sources.list.d ]; then
+        cp -a /etc/apt/sources.list.d "$BACKUP_DIR/"
+    fi
+
+    printf '%s\n' "$BACKUP_DIR"
+
+The backup is stored in a directory under `/root` and also preserves additional source files with non-standard names. Do not delete it until the new configuration has been verified.
 
 ### 4.2. Disabling the CD-ROM entry
 
