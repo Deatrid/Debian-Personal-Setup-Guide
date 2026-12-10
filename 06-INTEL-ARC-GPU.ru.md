@@ -602,6 +602,11 @@ apt full-upgrade
 27. [Intel — Arc B-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-discrete-graphics-family.html) — требования к платформе B-Series, включая включённый Re-Size BAR.
 28. [Intel — Do You Need a Resizable BAR to Use Intel Arc A-Series Graphics?](https://www.intel.com/content/www/us/en/support/articles/000092416/graphics.html) — пояснение о работе A-Series без Resizable BAR и влиянии на оптимальную производительность.
 
+### Пакеты ядра в Backports
+
+29. [Debian Packages — linux-image-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64) — метапакет ядра Linux для amd64.
+30. [Debian Packages — linux-modules-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-modules-amd64) — метапакет модулей ядра для amd64.
+
 ---
 
 Эта страница описывает штатный графический стек Intel Arc средствами Debian. Отдельные вычислительные API, оптимизация конкретных игр, профили энергопотребления и тонкая настройка приложений рассматриваются за пределами этого этапа руководства.
