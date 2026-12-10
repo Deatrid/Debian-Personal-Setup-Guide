@@ -316,6 +316,74 @@ class MarkdownTests(unittest.TestCase):
             errors = self.scan(root)
             self.assertTrue(any("symbolic link" in error for error in errors))
 
+    def test_readme_pages_switch_languages_and_index_only_their_own_documents(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "README.md",
+                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\\n\\n'
+                       '# Руководство\\n\\n[Страница](01-GUIDE.ru.md)\\n')
+            self.write(root, "README.en.md",
+                       '<p><a href="README.md">Русский</a> · <a href="README.en.md">English (US)</a></p>\\n\\n'
+                       '# Guide\\n\\n[Guide](01-GUIDE.en.md)\\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            self.assertEqual(self.scan(root), [])
+
+    def test_russian_landing_page_rejects_english_document_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "README.md",
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
+                       '[Страница](01-GUIDE.ru.md) [Wrong edition](01-GUIDE.en.md)\\n')
+            self.write(root, "README.en.md",
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
+                       '[Guide](01-GUIDE.en.md)\\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            errors = self.scan(root)
+            self.assertTrue(any("Russian landing page must not link to English documents" in error
+                                for error in errors))
+
+    def test_english_landing_page_rejects_russian_document_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "README.md",
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
+                       '[Страница](01-GUIDE.ru.md)\\n')
+            self.write(root, "README.en.md",
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
+                       '[Guide](01-GUIDE.en.md) [Wrong edition](01-GUIDE.ru.md)\\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            errors = self.scan(root)
+            self.assertTrue(any("English (US) landing page must not link to Russian documents" in error
+                                for error in errors))
+
+    def test_readme_language_switch_is_required_on_both_pages(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "README.md",
+                       '<a href="README.md">Русский</a>\\n[Страница](01-GUIDE.ru.md)\\n')
+            self.write(root, "README.en.md",
+                       '<a href="README.md">Русский</a> <a href="README.en.md">English (US)</a>\\n'
+                       '[Guide](01-GUIDE.en.md)\\n')
+            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            errors = self.scan(root)
+            self.assertTrue(any("language switch must link to README.en.md" in error
+                                for error in errors))
+
+    def test_obsolete_readme_ru_alias_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "README.md", "# Руководство\\n")
+            self.write(root, "README.en.md", "# Guide\\n")
+            self.write(root, "README.ru.md", "# Старый псевдоним\\n")
+            self.write(root, "01-GUIDE.ru.md", "# Страница\\n")
+            self.write(root, "01-GUIDE.en.md", "# Guide\\n")
+            errors = self.scan(root)
+            self.assertTrue(any("README.ru.md is obsolete" in error for error in errors))
+
     def test_labelled_switch_to_the_paired_document_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

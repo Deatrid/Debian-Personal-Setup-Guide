@@ -18,7 +18,7 @@ POLICY = "SPDX_POLICY.toml"
 PROJECT_LICENSE = "GPL-3.0-only"
 LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 REQUIRED = {
-    "LICENSE", "README.md", "README.ru.md", "README.en.md",
+    "LICENSE", "README.md", "README.en.md",
     "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
     "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md",
     "QUALITY_ASSURANCE.ru.md", "QUALITY_ASSURANCE.en.md", POLICY,
@@ -356,6 +356,10 @@ def discover_localization_pairs(paths: list[str]) -> list[tuple[str, str]]:
     known = set(paths)
     stems: set[str] = set()
     for path in known:
+        # The two root README files are checked as landing pages below,
+        # not as an ordinary .ru.md/.en.md document pair.
+        if PurePosixPath(path).name.casefold().startswith("readme."):
+            continue
         if path.endswith(".ru.md"):
             stems.add(path[:-len(".ru.md")])
         elif path.endswith(".en.md"):
@@ -369,6 +373,91 @@ def discover_localization_pairs(paths: list[str]) -> list[tuple[str, str]]:
             continue
         pairs.append((russian, english))
     return pairs
+
+
+def check_readme_language_routing(paths: list[str], root: Path) -> None:
+    """Keep the GitHub landing pages separate and index each locale's documents."""
+    known = set(paths)
+    canonical_readmes = {"README.md", "README.en.md"}
+    legacy_readmes = sorted(
+        path for path in known
+        if PurePosixPath(path).name.casefold() == "readme.ru.md"
+    )
+
+    if not known.intersection(canonical_readmes | {"README.ru.md"}):
+        return
+
+    for legacy in legacy_readmes:
+        fail(f"{legacy}: use README.md as the Russian landing page; README.ru.md is obsolete")
+
+    for missing in sorted(canonical_readmes - known):
+        fail(f"required localized landing page is missing: {missing}")
+
+    localized_documents = {
+        path for path in known
+        if not PurePosixPath(path).name.casefold().startswith("readme.")
+        and (path.endswith(".ru.md") or path.endswith(".en.md"))
+    }
+
+    for readme, is_english in (
+        ("README.md", False),
+        ("README.en.md", True),
+    ):
+        if readme not in known:
+            continue
+        content = read(readme, root)
+        if content is None:
+            continue
+
+        visible = markdown_without_fences(content)
+        raw_targets = re.findall(r"\\]\\(([^)]+)\\)", visible)
+        raw_targets.extend(
+            re.findall(r"""\\bhref\\s*=\\s*["']([^"']+)["']""", visible, flags=re.I)
+        )
+        targets: set[str] = set()
+
+        for raw_target in raw_targets:
+            target = raw_target.strip().strip("<>")
+            parsed = urlsplit(target)
+            if parsed.scheme in {"http", "https", "mailto"}:
+                continue
+            if parsed.scheme or parsed.netloc or not parsed.path:
+                continue
+
+            relative_target = (
+                PurePosixPath(readme).parent / PurePosixPath(unquote(parsed.path))
+            ).as_posix()
+            candidate = safe_path(root, relative_target)
+            if candidate is None:
+                continue
+            try:
+                normalized = candidate.resolve(strict=False).relative_to(
+                    root.resolve()
+                ).as_posix()
+            except (OSError, ValueError):
+                continue
+
+            if not candidate.is_file():
+                fail(f"{readme}: local link target does not exist as a file: {target}")
+                continue
+
+            targets.add(normalized)
+            if is_english and normalized.endswith(".ru.md"):
+                fail(f"{readme}: English (US) landing page must not link to Russian documents: {normalized}")
+            elif not is_english and normalized.endswith(".en.md") and normalized != "README.en.md":
+                fail(f"{readme}: Russian landing page must not link to English documents: {normalized}")
+
+        for language_page in sorted(canonical_readmes):
+            if language_page not in targets:
+                fail(f"{readme}: language switch must link to {language_page}")
+
+        expected_suffix = ".en.md" if is_english else ".ru.md"
+        missing_documents = sorted(
+            path for path in localized_documents
+            if path.endswith(expected_suffix) and path not in targets
+        )
+        for missing in missing_documents:
+            fail(f"{readme}: localized document is not listed on its language page: {missing}")
 
 
 def check_document_language_routing(paths: list[str], root: Path) -> None:
@@ -481,6 +570,7 @@ def check_markdown(paths: list[str], root: Path | None = None) -> None:
                 fail(f"{path}: local link target does not exist as a file: {target}")
 
     pairs = discover_localization_pairs(paths)
+    check_readme_language_routing(paths, root)
     check_document_language_routing(paths, root)
     for russian, english in pairs:
         left, right = read(russian, root), read(english, root)
