@@ -32,18 +32,34 @@ The practical guide currently contains pages 01–09 for Debian 13 Trixie: confi
 
 ## Practical guide
 
-- [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md)
-- [02. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](02-SSD-NVME-EXT4.en.md)
+The numbering describes the structure and reading order of the pages; it does not mean that every procedure is required on every system.
+
+### Basic setup
+
+- [01. Configuring official APT sources in Debian 13 (Trixie)](01-APT-SOURCES.en.md) — the starting point for every installation.
+
+### Storage — when applicable
+
+- [02. Optimizing and maintaining ext4 on an NVMe SSD in Debian 13 (Trixie)](02-SSD-NVME-EXT4.en.md) — use this page when the system uses an NVMe SSD with the ext4 filesystem.
+
+### Graphics — choose the guide for your hardware
+
 - [03. AMD GPU: configuring and updating the graphics stack on Debian 13 (Trixie)](03-AMD-GPU-KERNEL-MESA-BACKPORTS.en.md)
 - [04. Intel Arc discrete GPU graphics stack on Debian 13 (Trixie)](04-INTEL-ARC-GPU.en.md)
 - [05. NVIDIA discrete GPU graphics stack on Debian 13 (Trixie)](05-NVIDIA-GPU.en.md)
-- [06. Extending multimedia support in Debian 13 (Trixie)](06-MULTIMEDIA.en.md)
-- [07. Setting up Flatpak and Flathub on Debian 13 (Trixie)](07-FLATPAK.en.md)
-- [08. Installing and selecting OpenJDK versions on Debian 13 (Trixie)](08-OPENJDK.en.md)
-- [09. Monitoring PC resources and gaming performance on Debian 13 (Trixie)](09-PC-MONITORING.en.md)
+
+Do not follow guides for different GPU vendors as consecutive setup steps. Choose the page that matches the installed GPU and hybrid-graphics configuration.
+
+### Additional capabilities
+
+- [06. Extending multimedia support in Debian 13 (Trixie)](06-MULTIMEDIA.en.md) — for additional multimedia components when needed.
+- [07. Setting up Flatpak and Flathub in Debian 13 (Trixie)](07-FLATPAK.en.md) — when Flatpak support is required.
+- [08. Installing and selecting OpenJDK versions on Debian 13 (Trixie)](08-OPENJDK.en.md) — when Java development or runtime support is needed.
+- [09. Monitoring PC resources and gaming performance on Debian 13 (Trixie)](09-PC-MONITORING.en.md) — additional diagnostic and gaming tools.
 
 ## Project documents
 
+- [Practical Verification Register](GUIDE_VERIFICATION_STATUS.en.md)
 - [Project Principles](PROJECT_PRINCIPLES.en.md)
 - [SPDX Marking Policy](SPDX_POLICY.en.md)
 - [CI Trust Model](CI_TRUST_MODEL.en.md)

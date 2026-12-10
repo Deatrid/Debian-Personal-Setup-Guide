@@ -71,6 +71,16 @@ A virtual-machine test can confirm syntax and some behavior, but it does not pro
 
 A manual review checks clarity, missing steps, logical action order, adequate diagnostic guidance, and whether readers can identify when they should stop.
 
+### 2.7. Recording practical verification results
+
+Each practical page must have a record of its execution status, test date, and verification environment. Record the Debian release and architecture and, where relevant, the hardware model, kernel, and driver versions. For hardware-dependent instructions, explicitly state whether the feature was tested on physical hardware.
+
+The editorial review date for sources is not the date on which commands were executed. Commands must not be described as tested merely because a review date appears in the page header or CI passed.
+
+The [practical verification register](GUIDE_VERIFICATION_STATUS.en.md) uses NOT RECORDED when the repository contains no reproducible execution record or test-environment details. This does not mean that verification definitely never happened; it means that its result cannot be confirmed from repository materials. Use NOT RUN when execution was not performed and BLOCKED when a specific obstacle prevented it.
+
+Use PASS only when the tested environment and expected result are recorded. FAIL records an executed check that found an error. Hardware-dependent features must not be described as confirmed to work on physical hardware unless they were tested there.
+
 ## 3. Verification statuses
 
 Use the following labels for significant changes and checks:
@@ -79,6 +89,7 @@ Use the following labels for significant changes and checks:
 - **FAIL** — the check was performed and a nonconformity was found.
 - **BLOCKED** — the check could not be completed because of a stated blocker.
 - **NOT RUN** — the check was not performed.
+- **NOT RECORDED** — the repository contains no verifiable execution record or test-environment details; this does not prove that execution never took place.
 
 A check that was not performed cannot be marked PASS. The absence of an error message does not prove successful execution when the relevant command or scenario was never run.
 
@@ -92,7 +103,7 @@ A practical page is ready for publication when:
 4. Necessary prerequisites, result verification, and material risks are described.
 5. The Russian and English editions agree in content and structure.
 6. Internal links, SPDX notices, and automated checks pass.
-7. Unperformed checks and known limitations are not concealed.
+7. The practical verification status and execution environment are documented; unperformed checks and known limitations are not concealed.
 
 ## 5. Limitations
 
