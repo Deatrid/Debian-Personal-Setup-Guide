@@ -150,7 +150,7 @@ uname -r
 
 ## 5. Подключение официального Trixie Backports
 
-Если Trixie Backports уже подключён по пятой странице руководства, повторно добавлять источник не нужно. Сначала проверь существующие записи:
+Если Trixie Backports уже подключён ранее, повторно добавлять источник не нужно. Сначала проверь существующие записи:
 
 ~~~bash
 grep -Rni "trixie-backports" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null || true
