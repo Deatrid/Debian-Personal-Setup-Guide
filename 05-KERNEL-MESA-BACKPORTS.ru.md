@@ -141,8 +141,8 @@ apt update
 
 ~~~bash
 cat > /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref <<'EOF'
-Explanation: Prefer Trixie Backports for the selected AMD graphics stack components.
-Package: src:linux-signed-amd64:any src:linux:any src:mesa:any firmware-amd-graphics
+Explanation: Prefer Trixie Backports for the AMD graphics stack and optional Intel iGPU firmware.
+Package: src:linux-signed-amd64:any src:linux:any src:mesa:any firmware-amd-graphics firmware-intel-graphics
 Pin: release n=trixie-backports
 Pin-Priority: 990
 EOF
@@ -162,6 +162,7 @@ chmod 644 /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref
 | `src:linux:any` | Бинарные пакеты из исходного пакета `linux`, включая версионные пакеты модулей и заголовков ядра. |
 | `src:mesa:any` | Все бинарные пакеты, собранные из исходного пакета Mesa, включая установленные графические библиотеки и драйверы. |
 | `firmware-amd-graphics` | Только бинарный пакет прошивок AMD/ATI graphics и NPU. |
+| `firmware-intel-graphics` | Прошивки для поддерживаемых встроенных GPU Intel и IPU; пакет нужен только системам с соответствующим Intel-оборудованием. |
 | `Pin: release n=trixie-backports` | Ограничивает правило версиями из Trixie Backports. |
 | `Pin-Priority: 990` | Делает подходящие версии Backports предпочтительными кандидатами без автоматического разрешения понижения версии. |
 
@@ -169,7 +170,7 @@ chmod 644 /etc/apt/preferences.d/99-trixie-backports-amd-gpu.pref
 
 Суффикс `:any` позволяет сопоставлять бинарные пакеты всех архитектур, в том числе 32-разрядные библиотеки Mesa на 64-разрядной системе.
 
-Для прошивок намеренно указан только бинарный пакет `firmware-amd-graphics`. Не заменяй его на `src:firmware-nonfree:any`: такое правило повысило бы приоритет и для других прошивок, собранных из того же исходного пакета.
+Для прошивок намеренно указаны только конкретные бинарные пакеты `firmware-amd-graphics` и `firmware-intel-graphics`. Второй нужен только при наличии соответствующей встроенной графики Intel. Не заменяй эти имена на `src:firmware-nonfree:any`: такое правило повысило бы приоритет и для других прошивок, собранных из того же исходного пакета.
 
 **Важное ограничение:** `src:mesa:any` затрагивает все установленные бинарные пакеты Mesa, а не только AMD-драйвер. Это относится и к системам, где Mesa используется несколькими графическими устройствами. Поэтому перед обновлением проверяй весь предлагаемый набор изменений.
 
@@ -310,6 +311,117 @@ dmesg | grep -iE 'amdgpu|firmware'
 ~~~bash
 uname -r
 ~~~
+
+### 8.1. Гибридная графика: встроенный Intel/AMD GPU вместе с дискретным AMD GPU
+
+Этот подраздел предназначен для систем, в которых одновременно доступны встроенная графика Intel или AMD (iGPU) и дискретная видеокарта AMD (dGPU). Обе видеокарты могут обслуживаться своими драйверами и использоваться приложениями. Наличие двух GPU само по себе не объединяет их вычислительную мощность: приложение обычно выполняет графическую работу на одном выбранном адаптере, если оно отдельно не поддерживает многопроцессорный рендеринг.
+
+**1. Определи оба графических устройства и драйверы.**
+
+Выполни от обычного пользователя:
+
+~~~bash
+LC_ALL=C lspci -nnk | grep -A3 -E 'VGA compatible controller|3D controller|Display controller'
+~~~
+
+Для AMD обычно ожидается `Kernel driver in use: amdgpu`. Для Intel драйвером может быть `i915` или `xe` — выбор зависит от поколения GPU и поддержки в используемом ядре. Важно проверить именно `Kernel driver in use`, а не только строку `Kernel modules`.
+
+Не отключай iGPU в UEFI/BIOS и не блокируй `i915`, `xe` или `amdgpu`, если планируешь использовать соответствующее устройство. Не добавляй параметры принудительного выбора драйвера без подтверждения необходимости для конкретного оборудования.
+
+**2. Прошивки для встроенной графики.**
+
+- Если iGPU — AMD, необходимые для поддерживаемого устройства прошивки входят в `firmware-amd-graphics`, который уже рассматривается в этой инструкции.
+- Если iGPU — Intel, для устройств, поддерживаемых драйверами `i915` или `xe`, Debian предоставляет отдельный пакет `firmware-intel-graphics`.
+
+Проверь кандидата APT после обновления индексов:
+
+~~~bash
+apt-cache policy firmware-intel-graphics
+~~~
+
+Если в системе есть Intel iGPU, для которого требуется этот пакет, установи его в root-сессии:
+
+~~~bash
+apt install firmware-intel-graphics
+~~~
+
+В правиле APT Preferences из раздела 5 пакет `firmware-intel-graphics` включён наряду с AMD firmware. Поэтому при наличии подходящей версии и активном Trixie Backports APT сможет выбрать версию Backports с заданным приоритетом. На системах без Intel GPU этот пакет устанавливать не требуется.
+
+**3. Пользовательские графические драйверы Mesa.**
+
+Не нужно искать отдельный сторонний Mesa-репозиторий для каждой видеокарты. В Debian пакет `libgl1-mesa-dri` содержит DRI-модули Intel, включая `iris` и `crocus`, и AMD, включая `radeonsi`. Пакет `mesa-vulkan-drivers` содержит Vulkan ICD для Intel и AMD, в частности `intel` и `radeon`. Это позволяет одной установке Mesa обслуживать обе поддерживаемые видеокарты.
+
+Проверь наличие основных пакетов:
+
+~~~bash
+apt-cache policy libgl1-mesa-dri mesa-vulkan-drivers
+~~~
+
+Если они отсутствуют, установи их в root-сессии:
+
+~~~bash
+apt install libgl1-mesa-dri mesa-vulkan-drivers
+~~~
+
+Обновление этих пакетов через Trixie Backports уже охватывается правилом `src:mesa:any` из раздела 5.
+
+**4. Выбор GPU для отдельного приложения.**
+
+Mesa предоставляет переменную окружения `DRI_PRIME` для выбора графического адаптера, отличного от GPU по умолчанию. Она работает с Mesa OpenGL и Vulkan. Простейший пример — запуск приложения на первом обнаруженном неосновном GPU:
+
+~~~bash
+DRI_PRIME=1 имя-программы
+~~~
+
+Номер `1` означает первый GPU, отличный от GPU по умолчанию; он не гарантирует, что это именно дискретная AMD-карта. При нескольких адаптерах можно выбирать устройство по PCI-адресу в синтаксисе Mesa:
+
+~~~bash
+DRI_PRIME=pci-0000_03_00_0 имя-программы
+~~~
+
+Замени пример на PCI-адрес нужной видеокарты в формате, описанном в документации Mesa. В Vulkan `DRI_PRIME` меняет порядок перечисления физических устройств; суффикс `!` позволяет показать приложению только выбранный адаптер:
+
+~~~bash
+env DRI_PRIME='1!' vulkaninfo --summary
+~~~
+
+**5. Выбор GPU с помощью switcheroo-control (необязательно).**
+
+В Debian 13 Trixie доступен пакет `switcheroo-control`, который предоставляет D-Bus-службу для систем с интегрированной и дискретной графикой, а также утилиту `switcherooctl`. Он не требуется для самой переменной `DRI_PRIME`: выбор через Mesa можно использовать и без установки этого пакета.
+
+Установи пакет в root-сессии, если нужна служба и командный интерфейс выбора GPU:
+
+~~~bash
+apt install switcheroo-control
+~~~
+
+После установки выйди из root-сессии и посмотри список адаптеров:
+
+~~~bash
+switcherooctl list
+~~~
+
+В списке отображаются идентификаторы устройств; используй номер, соответствующий нужному GPU. Например, если дискретная AMD-карта имеет идентификатор `1`, запусти приложение на ней:
+
+~~~bash
+switcherooctl launch --gpu=1 glxinfo -B
+~~~
+
+Для проверки Vulkan:
+
+~~~bash
+switcherooctl launch --gpu=1 vulkaninfo --summary
+~~~
+
+В этих примерах `1` — только пример: подставляй идентификатор из собственного вывода `switcherooctl list`. Для `glxinfo` нужна диагностическая утилита из пакета `mesa-utils`; `vulkaninfo` предоставляется пакетом `vulkan-tools`, установленным в разделе 10.
+
+**Важное замечание о выборе по умолчанию.** Описание пакета Debian указывает, что `switcheroo-control` предназначен для использования встроенной графики по умолчанию ради экономии энергии, а отдельные приложения могут запускаться на дискретной GPU. Поэтому это необязательный компонент, прежде всего для гибридных ноутбуков и похожих конфигураций. На настольном ПК, где монитор подключён непосредственно к дискретной видеокарте, не устанавливай его автоматически: сначала определи GPU по умолчанию и проверь фактический рендерер.
+
+В документации Mesa GPU по умолчанию — это адаптер, используемый Wayland/Xorg или подключённый к дисплею. Поэтому при подключении монитора к дискретной AMD-карте именно она может оказаться GPU по умолчанию, а `DRI_PRIME=1` выберет встроенный адаптер. Не копируй команды переключения, не проверив вывод `switcherooctl list` и фактический рендерер.
+
+**6. Аппаратное декодирование видео — отдельная задача.**
+
+`DRI_PRIME` выбирает GPU для Mesa OpenGL/Vulkan и не гарантирует, что VA-API будет использовать тот же адаптер. Для AMD в этой инструкции рассматриваются `mesa-va-drivers` / `mesa-libgallium`. Для поддерживаемой встроенной графики Intel Debian предоставляет отдельный пакет `intel-media-va-driver`; его устанавливают только если требуется использовать Intel GPU для VA-API и модель входит в область поддержки пакета. Проверку выполняй через `vainfo`, как описано в разделе 9.
 
 ## 9. Расширенная поддержка VA-API
 
@@ -731,6 +843,14 @@ apt full-upgrade
 30. [LACT — Hardware Support](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Hardware-Support.md) — upstream compatibility matrix for AMD RDNA4/RX 9000 and kernel requirements for fan control and Zero RPM.
 31. [LACT — Overclocking on AMD](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Overclocking-(AMD).md) — upstream instructions for enabling AMDGPU Overdrive and ppfeaturemask.
 32. [LACT v0.10.1 Release](https://github.com/ilya-zlobintsev/LACT/releases/tag/v0.10.1) — Debian 13 amd64 package name and published SHA-256 checksum.
+33. [Debian Packages — switcheroo-control, Trixie](https://packages.debian.org/trixie/amd64/switcheroo-control) — назначение службы и описание поведения по умолчанию в системе с двумя GPU.
+34. [Debian Sources — switcherooctl(1), switcheroo-control 2.6-3](https://sources.debian.org/src/switcheroo-control/2.6-3/docs/switcherooctl.xml/) — команды `list` и `launch`, выбор устройства по идентификатору GPU.
+35. [Mesa Documentation — Environment Variables](https://docs.mesa3d.org/envvars.html) — синтаксис `DRI_PRIME` для OpenGL/Vulkan и выбор GPU по PCI-адресу.
+36. [Debian Packages — libgl1-mesa-dri file list, Trixie amd64](https://packages.debian.org/trixie/amd64/libgl1-mesa-dri/filelist) — наличие Mesa DRI-модулей Intel и AMD в одном пакете.
+37. [Debian Packages — mesa-vulkan-drivers file list, Trixie amd64](https://packages.debian.org/trixie/amd64/mesa-vulkan-drivers/filelist) — наличие Intel и Radeon Vulkan ICD в одном пакете.
+38. [Debian Packages — firmware-intel-graphics, Trixie](https://packages.debian.org/trixie/amd64/firmware-intel-graphics) — прошивки для Intel iGPU и IPU, поддерживаемых i915/xe и перечисленными драйверами.
+39. [Debian Packages — firmware-intel-graphics, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-intel-graphics) — версия пакета Intel graphics firmware в Backports.
+40. [Debian Packages — intel-media-va-driver, Trixie](https://packages.debian.org/trixie/amd64/intel-media-va-driver) — VA-API-драйвер для поддерживаемой графики Intel Gen8+.
 
 Версии пакетов в Debian и Backports меняются. Перед установкой ориентируйся на локальный вывод `apt-cache policy` после успешного `apt update`, а не на номера версий из примеров или сторонних инструкций.
 
