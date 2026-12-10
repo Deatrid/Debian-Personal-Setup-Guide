@@ -366,6 +366,10 @@ apt install nvidia-driver nvidia-smi
 
 ### 8.2. Открытый модуль ядра NVIDIA — альтернативный вариант
 
+**Блокирующее ограничение для текущих пакетов Debian (проверено 10 декабря 2026 года).** Не устанавливай приведённый ниже вариант с текущими кандидатами Trixie Stable или Trixie Backports. Пакеты `nvidia-open-kernel-dkms` версий `550.163.01-2` (Stable) и `550.163.01-4~bpo13+1` (Backports) входят в затронутые версии Debian bug [#1143204](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1143204): DKMS-сборка завершается ошибкой на ядре `6.12.100+deb13-amd64` из-за изменения API `pci_resize_resource`. Ошибка может оставить обновляемые пакеты ядра в состоянии unconfigured и завершить обновление APT/DPKG с ошибкой.
+
+Исправление опубликовано в исходном пакете `nvidia-open-gpu-kernel-modules` версии `550.163.01-4.1` (Debian Unstable), однако на дату проверки страницы Trixie Stable и Trixie Backports всё ещё показывают затронутые версии. Поэтому **пропусти установку `nvidia-open-kernel-dkms`**, пока `apt-cache policy nvidia-open-kernel-dkms` не покажет исправленную версию из подходящего для твоей системы архива. Не подключай Unstable только ради этого исправления. Это ограничение относится именно к открытому DKMS-модулю; оно не является доказательством того, что проприетарный `nvidia-kernel-dkms` затронут тем же дефектом.
+
 NVIDIA публикует открытый вариант модулей ядра для GPU архитектуры **Turing и новее**. Он не предназначен для Maxwell, Pascal и Volta.
 
 Важно различать две части драйвера:
@@ -608,7 +612,7 @@ dkms status
 - На дату проверки официальный `nvidia-driver` для Trixie и `Trixie Backports` основан на upstream-ветке 550.163.01. Поддержку GPU нужно сверять с официальным списком NVIDIA именно для этой версии.
 - Поддержка новой видеокарты не следует автоматически из поддержки предыдущего поколения или похожего названия модели.
 - Проприетарный и открытый варианты модуля ядра взаимоисключающие. Не устанавливай оба пакета DKMS одновременно.
-- Открытый модуль ядра NVIDIA доступен для Turing и новее; пользовательские библиотеки драйвера остаются бинарными. Для версии 550.163.01 Debian указывает тестирование сборки открытого модуля только до Linux 6.18.
+- Открытый модуль NVIDIA предназначен для Turing и новее, но текущие версии `nvidia-open-kernel-dkms` в Trixie Stable/Backports затронуты Debian bug #1143204 на ядре 6.12.100+deb13; см. блокирующее предупреждение в разделе 8.2. Исправленная версия 550.163.01-4.1 опубликована для Unstable и должна появиться в подходящем архиве до использования этого варианта.
 - Сборка DKMS зависит от соответствующих заголовков ядра. После перехода на другое ядро модуль должен быть собран для него.
 - При включённом `Secure Boot` модуль DKMS должен иметь подпись, которой доверяет прошивка. Не отключай `Secure Boot` только ради обхода ошибки.
 - `GSP` `firmware` — самостоятельный пакет прошивок; он не является микрокодом центрального процессора.
@@ -675,6 +679,7 @@ dkms status
 24. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — принципы сборки внешних модулей, подписи и регистрации MOK.
 25. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — использование Secure Boot, MOK и подписи DKMS-модулей в Debian.
 26. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — утилита управления ключами Machine Owner Key.
+27. [Debian Bug #1143204 — nvidia-open-kernel-dkms fails with Linux 6.12.100](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1143204) — затронутые версии Stable/Backports и исправление 550.163.01-4.1.
 
 ---
 
