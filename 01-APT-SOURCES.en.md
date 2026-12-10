@@ -299,3 +299,8 @@ All technical details and configuration examples are checked against primary Deb
 7. [Debian Security](https://www.debian.org/security/) — official information about security updates.
 
 Debian and APT are independent projects. This page is a Debian Personal Setup Guide document, not official Debian documentation and not an endorsement by the Debian Project.
+
+## Applying changes and rebooting
+
+A system reboot is not required. After changing APT source files, refresh the package indexes with `apt update` (Section 6.2) and make sure the command completes without errors. Subsequent APT operations use the updated configuration without restarting Debian.
+
