@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = "SPDX_POLICY.toml"
@@ -22,19 +22,6 @@ REQUIRED = {
     "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
     "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md", POLICY,
 }
-PAIRS = (
-    ("README.ru.md", "README.en.md"),
-    ("PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md"),
-    ("SPDX_POLICY.ru.md", "SPDX_POLICY.en.md"),
-    ("CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md"),
-    ("01-APT-SOURCES.ru.md", "01-APT-SOURCES.en.md"),
-    ("02-FLATPAK.ru.md", "02-FLATPAK.en.md"),
-    ("03-SSD-NVME-EXT4.ru.md", "03-SSD-NVME-EXT4.en.md"),
-    ("04-MULTIMEDIA.ru.md", "04-MULTIMEDIA.en.md"),
-    ("05-KERNEL-MESA-BACKPORTS.ru.md", "05-KERNEL-MESA-BACKPORTS.en.md"),
-    ("06-INTEL-ARC-GPU.ru.md", "06-INTEL-ARC-GPU.en.md"),
-    ("09-PC-MONITORING.ru.md", "09-PC-MONITORING.en.md"),
-)
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
 C_EXT = {".c", ".cc", ".cpp", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
@@ -302,19 +289,34 @@ def check_spdx(paths: list[str], root: Path | None = None) -> None:
             check_tags(tags, metadata_path)
 
 
-def heading_signature(content: str) -> list[tuple[int, str | None]]:
-    result, fence, marker, length = [], False, None, 0
+def markdown_without_fences(content: str) -> str:
+    """Remove comments and fenced examples before inspecting Markdown structure."""
+    content = re.sub(
+        r"<!--.*?-->",
+        lambda match: "\n" * match.group(0).count("\n"),
+        content,
+        flags=re.S,
+    )
+    visible: list[str] = []
+    in_fence, marker, length = False, None, 0
+    fence_pattern = r"^\s{0,3}(" + chr(96) + r"{3,}|~{3,})"
     for line in content.splitlines():
-        match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        match = re.match(fence_pattern, line)
         if match:
             token = match.group(1)
-            if not fence:
-                fence, marker, length = True, token[0], len(token)
+            if not in_fence:
+                in_fence, marker, length = True, token[0], len(token)
             elif token[0] == marker and len(token) >= length:
-                fence = False
+                in_fence = False
+            visible.append("")
             continue
-        if fence:
-            continue
+        visible.append("" if in_fence else line)
+    return "\n".join(visible)
+
+
+def heading_signature(content: str) -> list[tuple[int, str | None]]:
+    result: list[tuple[int, str | None]] = []
+    for line in markdown_without_fences(content).splitlines():
         match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if match:
             number = re.match(r"(\d+)\.", match.group(2))
@@ -322,40 +324,146 @@ def heading_signature(content: str) -> list[tuple[int, str | None]]:
     return result
 
 
+def discover_localization_pairs(paths: list[str]) -> list[tuple[str, str]]:
+    """Discover every .ru.md/.en.md pair and reject incomplete translations."""
+    known = set(paths)
+    stems: set[str] = set()
+    for path in known:
+        if path.endswith(".ru.md"):
+            stems.add(path[:-len(".ru.md")])
+        elif path.endswith(".en.md"):
+            stems.add(path[:-len(".en.md")])
+
+    pairs: list[tuple[str, str]] = []
+    for stem in sorted(stems):
+        russian, english = f"{stem}.ru.md", f"{stem}.en.md"
+        if russian not in known or english not in known:
+            fail(f"{russian} and {english}: localization pair is incomplete")
+            continue
+        pairs.append((russian, english))
+    return pairs
+
+
+def check_document_language_routing(paths: list[str], root: Path) -> None:
+    """Allow cross-language links only as a labelled switch to the same document."""
+    known = set(paths)
+    root_resolved = root.resolve()
+
+    for path in sorted(known):
+        if not (path.endswith(".ru.md") or path.endswith(".en.md")):
+            continue
+        if Path(path).name.casefold().startswith("readme"):
+            # README files are indexes and intentionally link to both editions.
+            continue
+
+        is_english = path.endswith(".en.md")
+        paired_document = (
+            path[:-len(".en.md")] + ".ru.md"
+            if is_english
+            else path[:-len(".ru.md")] + ".en.md"
+        )
+        content = read(path, root)
+        if content is None:
+            continue
+
+        visible = markdown_without_fences(content)
+        switch_labels = (
+            ("russian original", "russian edition", "russian version",
+             "русский оригинал", "русская редакция", "русская версия")
+            if is_english
+            else ("english translation", "english edition", "english version",
+                  "английский перевод", "английская редакция", "английская версия")
+        )
+
+        for line_number, line in enumerate(visible.splitlines(), start=1):
+            for match in re.finditer(r"\]\(([^)]+)\)", line):
+                raw_target = match.group(1).strip().strip("<>")
+                parsed = urlsplit(raw_target)
+                if parsed.scheme or parsed.netloc or not parsed.path:
+                    continue
+
+                candidate = (root / path).parent / unquote(parsed.path)
+                try:
+                    normalized = candidate.resolve(strict=False).relative_to(
+                        root_resolved
+                    ).as_posix()
+                except (OSError, ValueError):
+                    # The general Markdown link checker reports escaping paths.
+                    continue
+
+                crosses_language = (
+                    normalized.endswith(".en.md")
+                    if not is_english
+                    else normalized.endswith(".ru.md")
+                )
+                if not crosses_language:
+                    continue
+
+                label_start = line.rfind("[", 0, match.start())
+                line_prefix = line[
+                    :label_start if label_start >= 0 else match.start()
+                ].casefold()
+                is_explicit_switch = (
+                    normalized == paired_document
+                    and any(label in line_prefix for label in switch_labels)
+                )
+                if not is_explicit_switch:
+                    edition = "Russian" if is_english else "English"
+                    fail(
+                        f"{path}:{line_number}: cross-language link to the {edition} "
+                        "edition is allowed only as a labelled switch to the paired document"
+                    )
+
+
 def check_markdown(paths: list[str], root: Path | None = None) -> None:
     root = ROOT if root is None else root
+    root_resolved = root.resolve()
+
     for path in paths:
         if Path(path).suffix.lower() != ".md":
             continue
         content = read(path, root)
         if content is None:
             continue
-        fence, marker, length = False, None, 0
-        for index, line in enumerate(content.splitlines()):
-            match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
-            if match:
-                token = match.group(1)
-                if not fence:
-                    fence, marker, length = True, token[0], len(token)
-                elif token[0] == marker and len(token) >= length:
-                    fence = False
+
+        visible = markdown_without_fences(content)
+        lines = visible.splitlines()
+        for index, line in enumerate(lines):
+            if not re.match(r"^\s{0,3}#{1,6}\s+", line):
                 continue
-            if fence or not re.match(r"^\s{0,3}#{1,6}\s+", line):
-                continue
-            lines = content.splitlines()
             if index and lines[index - 1].strip():
                 fail(f"{path}:{index + 1}: blank line required before Markdown heading")
-        for target in re.findall(r"(?<!!)\[[^\]]+\]\(([^)]+)\)", content):
-            target = target.strip().strip("<>")
-            if not target or target.startswith(("#", "https://", "http://", "mailto:")):
+
+        for raw_target in re.findall(r"\]\(([^)]+)\)", visible):
+            target = raw_target.strip().strip("<>")
+            parsed = urlsplit(target)
+            if parsed.scheme in {"http", "https", "mailto"}:
                 continue
-            fragment = unquote(target.split("#", 1)[0].split("?", 1)[0])
-            if fragment and not ((root / path).parent / fragment).is_file():
-                fail(f"{path}: local link target does not exist: {target}")
-    for ru, en in PAIRS:
-        left, right = read(ru, root), read(en, root)
-        if left is not None and right is not None and heading_signature(left) != heading_signature(right):
-            fail(f"{ru} and {en}: heading structure does not match")
+            if parsed.scheme or parsed.netloc:
+                fail(f"{path}: unsupported or protocol-relative link target: {target}")
+                continue
+            if not parsed.path:
+                continue
+
+            candidate = (root / path).parent / unquote(parsed.path)
+            try:
+                candidate.resolve(strict=False).relative_to(root_resolved)
+            except (OSError, ValueError):
+                fail(f"{path}: local link escapes repository: {target}")
+                continue
+
+            if candidate.is_symlink():
+                fail(f"{path}: local link resolves through a symbolic link: {target}")
+            elif not candidate.is_file():
+                fail(f"{path}: local link target does not exist as a file: {target}")
+
+    pairs = discover_localization_pairs(paths)
+    check_document_language_routing(paths, root)
+    for russian, english in pairs:
+        left, right = read(russian, root), read(english, root)
+        if left is not None and right is not None:
+            if heading_signature(left) != heading_signature(right):
+                fail(f"{russian} and {english}: heading structure does not match")
 
 
 def check_license_text(root: Path | None = None) -> None:
