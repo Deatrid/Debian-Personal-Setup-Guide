@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: 2026 Deatrid
+# SPDX-License-Identifier: GPL-3.0-only
+# Import generated archives into the reviewed archive PR without granting write access
+# to the archive-integrity workflow or executing code from its artifacts.
+
+name: Stage reviewed archive binaries
+
+on:
+  workflow_run:
+    workflows:
+      - Archive snapshot integrity
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  stage-binaries:
+    if: >-
+      github.event.workflow_run.head_repository.id == github.repository_id &&
+      startsWith(github.event.workflow_run.head_branch, 'review/archive-snapshots-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out the archive pull-request branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download the generated archive artifact
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: snapshot-source-archives
+          path: ${{ runner.temp }}/snapshot-source-archives
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Validate artifact and stage exact snapshot files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ARTIFACT_DIR: ${{ runner.temp }}/snapshot-source-archives
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import lzma
+          import os
+          import re
+          import shutil
+          import subprocess
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          repository = os.environ["GH_REPOSITORY"]
+          branch = os.environ["HEAD_BRANCH"]
+          head_sha = os.environ["HEAD_SHA"]
+          artifact_root = Path(os.environ["ARTIFACT_DIR"])
+          workspace = Path.cwd()
+
+          # Never use PR-provided code. The artifact is treated as untrusted data.
+          import json
+          import urllib.parse
+          import urllib.request
+
+          query = urllib.parse.urlencode({
+              "state": "open",
+              "head": f"{repository.split('/')[0]}:{branch}",
+          })
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{repository}/pulls?{query}",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          with urllib.request.urlopen(request, timeout=20) as response:
+              pull_requests = json.load(response)
+          matching = [
+              item for item in pull_requests
+              if item["base"]["ref"] == "archives"
+              and item["head"]["ref"] == branch
+              and item["head"]["sha"] == head_sha
+          ]
+          if len(matching) != 1:
+              raise SystemExit("No unique open archive PR matches this workflow run.")
+
+          directories = {
+              "snapshot-2026-12-10-main",
+              "snapshot-2026-12-10-docs-first-guide-page-apt-sources",
+              "snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10",
+              "snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10",
+              "snapshot-2026-12-10-review-guide-publication-2026-12-10",
+          }
+          actual_directories = {item.name for item in artifact_root.iterdir() if item.is_dir()}
+          if actual_directories != directories:
+              raise SystemExit(
+                  f"Unexpected artifact directories: {sorted(actual_directories)}"
+              )
+          if any(item.is_symlink() or not item.is_dir() for item in artifact_root.iterdir()):
+              raise SystemExit("Artifact root contains a non-directory or symbolic link.")
+
+          for name in sorted(directories):
+              source_dir = artifact_root / name
+              if {item.name for item in source_dir.iterdir()} != {"source.tar.xz", "SHA256SUMS"}:
+                  raise SystemExit(f"{name}: unexpected artifact contents.")
+              archive = source_dir / "source.tar.xz"
+              sums = source_dir / "SHA256SUMS"
+              if archive.is_symlink() or sums.is_symlink() or not archive.is_file() or not sums.is_file():
+                  raise SystemExit(f"{name}: archive artifacts must be regular files.")
+              data = archive.read_bytes()
+              if not data or len(data) > 256 * 1024 * 1024:
+                  raise SystemExit(f"{name}: archive is empty or exceeds the size limit.")
+              match = re.fullmatch(r"([0-9a-f]{64})  source\\.tar\\.xz\\n?", sums.read_text(encoding="ascii"))
+              digest = hashlib.sha256(data).hexdigest()
+              if not match or match.group(1) != digest:
+                  raise SystemExit(f"{name}: SHA256SUMS does not match source.tar.xz.")
+              try:
+                  tar_data = lzma.decompress(data)
+                  if len(tar_data) > 512 * 1024 * 1024:
+                      raise ValueError("uncompressed TAR exceeds the size limit")
+                  with tarfile.open(fileobj=__import__("io").BytesIO(tar_data), mode="r:") as tar:
+                      members = tar.getmembers()
+                      if len(members) > 20000:
+                          raise ValueError("too many TAR entries")
+                      for member in members:
+                          path = Path(member.name)
+                          if path.is_absolute() or ".." in path.parts or not (member.isfile() or member.isdir() or member.issym()):
+                              raise ValueError(f"unsafe TAR entry: {member.name}")
+              except (lzma.LZMAError, tarfile.TarError, ValueError) as error:
+                  raise SystemExit(f"{name}: invalid TAR/XZ archive: {error}") from error
+
+              manifest_path = workspace / "snapshots" / name / "MANIFEST.txt"
+              manifest = {}
+              for line in manifest_path.read_text(encoding="utf-8").splitlines():
+                  if line.strip():
+                      key, value = line.split(": ", 1)
+                      manifest[key] = value
+              ref = manifest.get("Source-Ref", "")
+              commit = manifest.get("Source-Commit", "")
+              if not ref.startswith("refs/heads/archive-sources/") or not re.fullmatch(r"[0-9a-f]{40}", commit):
+                  raise SystemExit(f"{name}: source commit is not pinned.")
+              pinned = subprocess.check_output(
+                  ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"],
+                  text=True,
+              ).strip()
+              if pinned != commit:
+                  raise SystemExit(f"{name}: pinned ref does not resolve to Source-Commit.")
+
+              target_dir = workspace / "snapshots" / name
+              shutil.copyfile(archive, target_dir / "source.tar.xz")
+              shutil.copyfile(sums, target_dir / "SHA256SUMS")
+
+          paths = [
+              f"snapshots/{name}/{filename}"
+              for name in sorted(directories)
+              for filename in ("source.tar.xz", "SHA256SUMS")
+          ]
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(
+              ["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"],
+              check=True,
+          )
+          subprocess.run(["git", "add", "--", *paths], check=True)
+          changed = subprocess.run(["git", "diff", "--cached", "--quiet"], check=False)
+          if changed.returncode == 0:
+              print("Snapshot binary files are already staged; no commit is needed.")
+              sys.exit(0)
+          if changed.returncode != 1:
+              raise SystemExit("Could not inspect staged changes.")
+          subprocess.run(
+              ["git", "commit", "-m", "archive: add five verified source TAR/XZ snapshots"],
+              check=True,
+          )
+          subprocess.run(["git", "push", "origin", f"HEAD:{branch}"], check=True)
+          PY
