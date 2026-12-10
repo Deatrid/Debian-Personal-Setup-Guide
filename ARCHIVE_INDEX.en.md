@@ -49,6 +49,12 @@ New snapshots from 10 December:
 | [`snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/) | `review/guide-pages-01-09-2026-12-10` | `f4eb9d11a6be9ca24d22c8b1eb4ff16153cf71d1` | 36 | `2f29b2cf68e94a97a58b1553d95e1a3e7ec6c2efb87b869d3137e9d72195120e` |
 | [`snapshot-2026-12-10-review-guide-publication-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-publication-2026-12-10/) | `review/guide-publication-2026-12-10` | `71d7524aef604b69d88b64294e5152c5a6d71c70` | 40 | `c524c2b4d138be684c72462c4da96ccae734557a184204b5d32243e1709df882` |
 
+| [`snapshot-2026-12-10-main-after-archive-infrastructure/`](snapshots/snapshot-2026-12-10-main-after-archive-infrastructure/) | `main` | `b8502ab27249e2bbfbee760d776c36e7b21471a8` | 42 | pending |
+| [`snapshot-2026-12-10-automation-archive-artifact-staging/`](snapshots/snapshot-2026-12-10-automation-archive-artifact-staging/) | `automation/archive-artifact-staging` | `871e796d4082bbcebfa71a7e7f6a3204eae64e8c` | 41 | pending |
+| [`snapshot-2026-12-10-automation-archive-integrity-default-branch/`](snapshots/snapshot-2026-12-10-automation-archive-integrity-default-branch/) | `automation/archive-integrity-default-branch` | `34fd261a95d3be408cab160e2b233ff1122dae16` | 42 | pending |
+| [`snapshot-2026-12-10-automation-fix-stale-archive-artifact-import/`](snapshots/snapshot-2026-12-10-automation-fix-stale-archive-artifact-import/) | `automation/fix-stale-archive-artifact-import` | `470585077b86301ddcad8348de390e815f097347` | 42 | pending |
+| [`snapshot-2026-12-10-automation-fix-archive-pin-remote-ref/`](snapshots/snapshot-2026-12-10-automation-fix-archive-pin-remote-ref/) | `automation/fix-archive-pin-remote-ref` | `bed959cd80f7558f470231aaa06f8ca28db96245` | 42 | pending |
+
 Each new manifest points to a pin under `refs/heads/archive-sources/*`; that ref must resolve to exactly the listed `Source-Commit`. The original working branch is recorded separately to preserve provenance. The `archive-sources/*` refs are immutable technical pins, not working branches. The SHA-256 value in the table is the checksum of `source.tar.xz` and must match the single entry in the corresponding directory's `SHA256SUMS` file. Each `source.tar.xz` is generated directly from the Git tree of its declared `Source-Commit` using `git archive`; local and untracked files are excluded.
 
 ## Manifest format
@@ -99,6 +105,6 @@ This branch stores versions inside the same GitHub repository. By itself, it is 
 
 ## Current status
 
-The `archives` branch contains one historical snapshot from 7 December and five separate snapshots of branch states from 10 December. Append-only, snapshot-completeness, source Git-tree equivalence, and branch-licensing checks run through GitHub Actions.
+The `archives` branch contains one historical snapshot from 7 December and ten separate snapshots of branch states from 10 December: five guide states and five archive-infrastructure states, including the main branch at the time of capture. Append-only, snapshot-completeness, source Git-tree equivalence, and branch-licensing checks run through GitHub Actions.
 
 Binary files for new snapshots are built from their manifests and staged into the pull-request branch by a separate, narrowly scoped workflow. The archive-integrity workflow remains read-only; the staging job never writes directly to the protected `archives` branch or executes artifact-provided code. Its read-only workflow definition is also registered on `main`, because GitHub requires the upstream workflow to exist on the default branch for `workflow_run`; the scripts, tests, and snapshots themselves remain only on `archives`.
