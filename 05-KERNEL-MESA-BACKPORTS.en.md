@@ -592,6 +592,50 @@ Intended Zero RPM setting: enabled, with a stop temperature of `40 °C`. The tem
 
 Validate the profile gradually: record the original values, change one parameter at a time, and test after each change. Check idle, the KDE desktop, Xwayland applications, games, video playback, and resume from suspend. Monitor GPU temperature and available sensors, actual power, clocks, visual artifacts, freezes, and GPU reset messages in the kernel log. If errors, artifacts, freezes, driver resets, or unusual temperatures occur, disable the last changed setting and restore the defaults.
 
+### 11.6. Alternative GPU management application: LACT
+
+[LACT (Linux GPU Control Application)](https://github.com/ilya-zlobintsev/LACT) is an independent project for monitoring and configuring AMD, NVIDIA, and Intel GPUs. It is similar to CoreCtrl in its purpose, but it is a separate application with its own graphical interface and system service, `lactd`.
+
+LACT features include GPU information, monitoring of temperatures, clocks and power with historical charts, power-limit configuration, GPU and VRAM clock controls, fan curves, and AMD undervolting through a voltage offset. The availability of individual controls depends on the GPU, firmware, and kernel version; a feature listed by the project is not guaranteed to be available on every card.
+
+**Installation on Debian 13 Trixie.** The upstream project provides a separate `.deb` package built for Debian 13. This is a package released by the LACT authors through GitHub Releases, not an instruction to add a third-party APT repository. At the time of review, the latest stable release is `v0.10.1`; the amd64 package is named `lact-0.10.1-0.amd64.debian-13.deb`. Check the releases page before downloading because the version and asset name may change.
+
+Download the Debian 13 package from the [official LACT Releases page](https://github.com/ilya-zlobintsev/LACT/releases) and verify its SHA-256 against the value published for the same asset in the release. The published checksum for version `v0.10.1` is:
+
+~~~text
+44f25c6e95ad6d0fb869b36ae10c593bb22b7d021cd3f1f282cc677ed883248d
+~~~
+
+Verify the downloaded file:
+
+~~~bash
+sha256sum lact-0.10.1-0.amd64.debian-13.deb
+~~~
+
+Do not install the package if the checksum does not match. After verification, open a root session with `su -` and install the local package, replacing the example with its actual absolute path:
+
+~~~bash
+apt install /absolute/path/to/lact-0.10.1-0.amd64.debian-13.deb
+~~~
+
+The upstream project requires the LACT system service to be running before it can apply settings. Enable and start it in the root session:
+
+~~~bash
+systemctl enable --now lactd
+~~~
+
+Then open LACT from the KDE Plasma application menu. If the GUI cannot connect to the service, inspect the access settings in `/etc/lact/config.yaml`: upstream provides the `admin_user` and `admin_group` options. Do not add the user to privileged groups unnecessarily; use only the access method appropriate for the system.
+
+**RX 9000 / RDNA 4 notes.** The upstream hardware support table lists clock configuration, power-limit configuration, and fan control for RDNA 4 (RX 9000); power-state control is marked as unknown. It also specifies Linux kernel 6.14 or newer and corresponding firmware versions. Zero RPM configuration requires kernel 6.15 or newer. These are generation-level notes, not a guarantee that every VBIOS and board variant has been tested.
+
+The regular Debian 13 Trixie kernel is based on Linux 6.12, so it does not meet the upstream minimum for all listed RDNA 4 features. A newer kernel is available in Trixie Backports; before using LACT, check the actually running kernel with `uname -r` and verify the installed firmware version. Zero RPM also requires kernel 6.15+.
+
+**Enabling Overdrive.** Clock and voltage configuration, power limits above the default, and fan control on RDNA 3+ may require an extended `ppfeaturemask` in the AMDGPU driver. LACT provides an **Enable Overclocking** button for this: according to the upstream documentation, it creates a setting in `/etc/modprobe.d` and rebuilds the initramfs; the developer states that this method has been tested on the default Debian setup. If it fails or the system uses a non-standard initramfs configuration, upstream offers the alternative kernel parameter `amdgpu.ppfeaturemask=0xffffffff`.
+
+This guide already documents the kernel-parameter method in section 11.3. Avoid creating multiple independent `ppfeaturemask` settings unnecessarily: choose one method and verify the boot configuration and driver operation after the change.
+
+CoreCtrl and LACT can be treated as alternative tools. Do not configure the same controls simultaneously in both applications: they access the same driver, so applying profiles from both may overwrite settings. Choose one application as the primary tool for day-to-day GPU management.
+
 ## 12. Normal system upgrades
 
 Package installation and system upgrades require root privileges. Since the VA-API and Vulkan diagnostic commands in the previous sections were run as the regular user, open Konsole and start a root session again:
@@ -683,6 +727,10 @@ At the review date, Debian 13 Trixie is the current stable release, and its late
 26. [GIGABYTE — Radeon RX 9070 XT GAMING OC 16G specifications](https://www.gigabyte.com/ca/Graphics-Card/GV-R9070XTGAMING-OC-16GD/sp) — specifications for the exact graphics card model.
 27. [CoreCtrl — Changelog](https://gitlab.com/corectrl/corectrl/-/blob/master/CHANGELOG.md) — CoreCtrl releases and upstream notes for selected RX 7000/RX 9000 features.
 28. [Linux Kernel Documentation — GPU Power/Thermal Controls and Monitoring](https://docs.kernel.org/gpu/amdgpu/thermal.html) — hwmon interfaces, GDDR6 memory-controller clock conversion, power caps, power profiles, fan curves, and Zero RPM.
+29. [LACT — Installation and Usage](https://github.com/ilya-zlobintsev/LACT) — Debian 13 package, daemon requirements, feature overview and service configuration.
+30. [LACT — Hardware Support](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Hardware-Support.md) — upstream compatibility matrix for AMD RDNA4/RX 9000 and kernel requirements for fan control and Zero RPM.
+31. [LACT — Overclocking on AMD](https://github.com/ilya-zlobintsev/LACT/blob/master/docs/Overclocking-(AMD).md) — upstream instructions for enabling AMDGPU Overdrive and ppfeaturemask.
+32. [LACT v0.10.1 Release](https://github.com/ilya-zlobintsev/LACT/releases/tag/v0.10.1) — Debian 13 amd64 package name and published SHA-256 checksum.
 
 Package versions in Debian and Backports change. Before installing, use the local `apt-cache policy` output after a successful `apt update` rather than relying on package versions in examples or third-party instructions.
 
