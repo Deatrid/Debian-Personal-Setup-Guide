@@ -33,6 +33,7 @@ PAIRS = (
     ("04-MULTIMEDIA.ru.md", "04-MULTIMEDIA.en.md"),
     ("05-KERNEL-MESA-BACKPORTS.ru.md", "05-KERNEL-MESA-BACKPORTS.en.md"),
     ("06-INTEL-ARC-GPU.ru.md", "06-INTEL-ARC-GPU.en.md"),
+    ("09-PC-MONITORING.ru.md", "09-PC-MONITORING.en.md"),
 )
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
