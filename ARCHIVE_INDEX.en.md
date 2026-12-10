@@ -41,8 +41,8 @@ The original 7 December main snapshot is preserved unchanged:
 
 New snapshots from 10 December:
 
-| Directory | Source branch | Source-Commit | File-Count |
-|---|---|---|---:|
+| Directory | Source branch | Source-Commit | File-Count | SHA-256 |
+|---|---|---|---:|---|
 | [`snapshot-2026-12-10-main/`](snapshots/snapshot-2026-12-10-main/) | `main` | `7154bca32ec3cd657b54dda841f1102be6a1070e` | 40 | `8e97888f67b2cfba4dd39dd11db4876cdde164c62fcabc4a76a9765402d5f0a3` |
 | [`snapshot-2026-12-10-docs-first-guide-page-apt-sources/`](snapshots/snapshot-2026-12-10-docs-first-guide-page-apt-sources/) | `docs/first-guide-page-apt-sources` | `4fc09f89ba971029e05f6acea3129272a28f1a5d` | 36 | `a61eaa9d702eebe9c59deb487576dbd1d19983be91fd39b44914a5b95f8e273f` |
 | [`snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/`](snapshots/snapshot-2026-12-10-experiment-moonwell-practices-2026-12-10/) | `experiment/moonwell-practices-2026-12-10` | `9a241d0a742e5c1652307527d2fd4fd92d180448` | 40 | `84d7b2e36231a1b0f75c7a63463e779ea0cb743640ec6a024510bfa49d6de289` |
