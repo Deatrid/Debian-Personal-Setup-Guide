@@ -49,7 +49,7 @@ New snapshots from 10 December:
 | [`snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10/) | `review/guide-pages-01-09-2026-12-10` | `f4eb9d11a6be9ca24d22c8b1eb4ff16153cf71d1` | 36 | `2f29b2cf68e94a97a58b1553d95e1a3e7ec6c2efb87b869d3137e9d72195120e` |
 | [`snapshot-2026-12-10-review-guide-publication-2026-12-10/`](snapshots/snapshot-2026-12-10-review-guide-publication-2026-12-10/) | `review/guide-publication-2026-12-10` | `71d7524aef604b69d88b64294e5152c5a6d71c70` | 40 | `c524c2b4d138be684c72462c4da96ccae734557a184204b5d32243e1709df882` |
 
-Each new manifest points to a pin under `refs/heads/archive-sources/*`; that ref must resolve to exactly the listed `Source-Commit`. The original working branch is recorded separately to preserve provenance. The `archive-sources/*` refs are immutable technical pins, not working branches. The SHA-256 value in the table is the checksum of `source.tar.xz` and must match the single entry in the corresponding directory's `SHA256SUMS` file.
+Each new manifest points to a pin under `refs/heads/archive-sources/*`; that ref must resolve to exactly the listed `Source-Commit`. The original working branch is recorded separately to preserve provenance. The `archive-sources/*` refs are immutable technical pins, not working branches. The SHA-256 value in the table is the checksum of `source.tar.xz` and must match the single entry in the corresponding directory's `SHA256SUMS` file. Each `source.tar.xz` is generated directly from the Git tree of its declared `Source-Commit` using `git archive`; local and untracked files are excluded.
 
 ## Manifest format
 
