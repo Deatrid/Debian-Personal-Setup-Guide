@@ -67,6 +67,8 @@ class ProvenanceTests(unittest.TestCase):
             'self_integrity = "PROVENANCE.toml is anchored by its Git blob and containing commit; recursive self-hashing is excluded."',
             "",
         ]
+        if not records:
+            lines.append("files = []")
         for record in records:
             lines.extend([
                 "[[files]]",
