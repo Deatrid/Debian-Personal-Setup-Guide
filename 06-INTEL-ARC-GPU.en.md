@@ -602,6 +602,11 @@ At the date of review, the current Debian Stable release is Debian 13 Trixie, po
 27. [Intel — Arc B-Series Desktop Quick Start Guide](https://www.intel.com/content/www/us/en/support/articles/000091128/graphics/intel-arc-discrete-graphics-family.html) — B-Series platform requirements, including Re-Size BAR enabled.
 28. [Intel — Do You Need a Resizable BAR to Use Intel Arc A-Series Graphics?](https://www.intel.com/content/www/us/en/support/articles/000092416/graphics.html) — clarification of A-Series operation without Resizable BAR and its effect on optimal performance.
 
+### Kernel packages in Backports
+
+29. [Debian Packages — linux-image-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64) — Linux kernel metapackage for amd64.
+30. [Debian Packages — linux-modules-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-modules-amd64) — kernel modules metapackage for amd64.
+
 ---
 
 This page describes the standard Intel Arc graphics stack using Debian packages. Separate compute APIs, optimization for specific games, power profiles and fine-tuning of individual applications are outside the scope of this stage of the guide.
