@@ -34,6 +34,8 @@ This page covers:
 
 The instructions target Debian 13 `amd64`. At the review date, the NVIDIA package set in Debian Trixie and `Trixie Backports` is based on upstream driver branch **550.163.01**. The Debian Stable package version is 550.163.01-2, while `Trixie Backports` provides 550.163.01-4~bpo13+1. These are different Debian package revisions of the same upstream driver branch, not different driver generations.
 
+**Kernel compatibility limitation at the review date.** Debian Trixie Stable's kernel metapackage points to Linux 6.12.121, while the Trixie Backports metapackage already points to Linux 7.3.4. The `nvidia-open-kernel-dkms` package page states that module builds have been tested up to Linux 6.18. Debian's changelog for proprietary branch `nvidia-graphics-drivers 550.163.01-4` separately records a build fix for Linux 6.17, but does not confirm operation with 7.3.4. Therefore, the official information checked for this page **does not confirm compatibility of driver 550.163.01 with kernel 7.3.4**. Do not install this combination based on assumption. For the package set described here, use the Trixie Stable Linux 6.12.x kernel and headers matching that kernel, or stop until official compatibility is confirmed. An `apt -s` simulation does not test a DKMS build; the final check is a successful module build for the kernel actually running.
+
 **Before installing, match the exact GPU model against NVIDIA's official supported-products list for version 550.163.01.** The presence of `nvidia-driver` in the archive does not guarantee support for every existing or newly released GPU. If your model is absent from that list, do not install this branch by following this page. First find confirmation in NVIDIA's official documentation and check whether a suitable driver version is available in Debian's official archives.
 
 All administrative commands are run in Konsole from a separate root session obtained with su -. Graphical diagnostic applications and PRIME tests must be run after leaving the root session, as the regular KDE user.
@@ -296,25 +298,29 @@ Make sure that other files in /etc/apt/preferences and /etc/apt/preferences.d/ d
 
 NVIDIA modules are installed as external kernel modules. DKMS builds them for the installed Linux kernel and can rebuild them when new kernel headers are installed.
 
-Check whether the kernel-header metapackage is installed:
+First check the kernel actually running and the metapackage candidates:
 
 ~~~bash
-dpkg-query -W linux-headers-amd64
+uname -r
+apt-cache policy linux-image-amd64 linux-headers-amd64
 ~~~
 
-If it is absent, install it:
+Do not install `linux-headers-amd64` automatically just because the metapackage is absent: with Trixie Backports preferred, it may select Linux 7.3.4 headers that do not match the current Stable 6.12.x kernel.
 
-~~~bash
-apt install linux-headers-amd64
-~~~
-
-Check whether headers for the currently running kernel are installed:
+Check the headers for the running kernel specifically:
 
 ~~~bash
 dpkg-query -W "linux-headers-$(uname -r)"
+apt-cache policy "linux-headers-$(uname -r)"
 ~~~
 
-If the header package for the running kernel cannot be found, do not install the driver yet. Verify that the matching header version is available in the enabled official archives and corresponds to the installed kernel.
+If the headers are missing, first verify that APT offers headers with the same ABI version from the appropriate archive. Then simulate installing that exact package:
+
+~~~bash
+apt -s install "linux-headers-$(uname -r)"
+~~~
+
+Only install the matching header package after reviewing the simulation. Do not substitute headers for a different kernel version.
 
 Check DKMS:
 
@@ -335,7 +341,7 @@ NVIDIA's proprietary kernel module supports the listed Maxwell, Pascal, Volta, T
 Simulate the installation:
 
 ~~~bash
-apt -s install linux-headers-amd64 nvidia-driver nvidia-smi
+apt -s install nvidia-driver nvidia-smi
 ~~~
 
 Carefully review the proposed changes:
@@ -349,7 +355,7 @@ Carefully review the proposed changes:
 If the plan is as expected, install:
 
 ~~~bash
-apt install linux-headers-amd64 nvidia-driver nvidia-smi
+apt install nvidia-driver nvidia-smi
 ~~~
 
 `nvidia-driver` pulls in the corresponding user-space libraries and driver components. `firmware-nvidia-gsp` is installed as part of the required dependency chain when needed by the relevant driver package.
@@ -368,7 +374,7 @@ Therefore, `nvidia-open-kernel-dkms` is not a fully open-source replacement for 
 If the exact GPU is supported by the open variant and you deliberately choose it, simulate this alternative plan:
 
 ~~~bash
-apt -s install linux-headers-amd64 nvidia-driver nvidia-open-kernel-dkms nvidia-smi
+apt -s install nvidia-driver nvidia-open-kernel-dkms nvidia-smi
 ~~~
 
 Verify that APT selects `nvidia-open-kernel-dkms` as the kernel-module implementation and does not attempt to install the mutually exclusive `nvidia-kernel-dkms` at the same time.
@@ -376,7 +382,7 @@ Verify that APT selects `nvidia-open-kernel-dkms` as the kernel-module implement
 If the simulation shows a valid dependency set, install:
 
 ~~~bash
-apt install linux-headers-amd64 nvidia-driver nvidia-open-kernel-dkms nvidia-smi
+apt install nvidia-driver nvidia-open-kernel-dkms nvidia-smi
 ~~~
 
 Do not manually install `nvidia-kernel-dkms` together with `nvidia-open-kernel-dkms`. Only one implementation should be selected.
@@ -584,7 +590,7 @@ Keep the following limitations in mind:
 - At the review date, the official `nvidia-driver` package for Trixie and `Trixie Backports` is based on upstream branch 550.163.01. GPU support must be checked against NVIDIA's official list for that exact version.
 - Support for a newly released GPU cannot be inferred from support for an earlier generation or a similarly named product.
 - The proprietary and open kernel-module variants are mutually exclusive. Do not install both DKMS packages at the same time.
-- NVIDIA's open kernel module is available for Turing and newer; user-space driver libraries remain binary.
+- NVIDIA's open kernel module is available for Turing and newer; user-space driver libraries remain binary. For version 550.163.01, Debian reports that open-module builds have been tested only up to Linux 6.18.
 - DKMS builds depend on matching kernel headers. After switching to another kernel, the module must be built for that kernel.
 - When `Secure Boot` is enabled, the DKMS module must be signed by a key trusted by the `firmware`. Do not disable `Secure Boot` merely to bypass an error.
 - `GSP` `firmware` is a separate `firmware` package; it is not CPU microcode.
@@ -631,22 +637,26 @@ At the review date, the current Debian Stable release is Debian 13 Trixie, point
 10. [Debian Packages — nvidia-open-kernel-dkms, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-open-kernel-dkms) — open NVIDIA DKMS kernel module, header requirements, and supported GPU generations.
 11. [Debian Packages — firmware-nvidia-gsp, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/firmware-nvidia-gsp) — GPU System Processor firmware package.
 12. [Debian Packages — nvidia-smi, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-smi) — NVIDIA System Management Interface command-line utility.
-13. [Debian Packages — linux-headers-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — amd64 kernel-header metapackage.
-14. [Debian Packages — pciutils, Trixie](https://packages.debian.org/trixie/amd64/pciutils) — package providing lspci.
-15. [Debian Packages — dkms, Trixie](https://packages.debian.org/trixie/dkms) — dynamic kernel-module build framework.
-16. [Debian Manpages — dkms(8), Trixie](https://manpages.debian.org/trixie/dkms/dkms.8.en.html) — dkms status, dkms autoinstall, and MOK handling.
+13. [Debian Packages — linux-headers-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-headers-amd64) — amd64 kernel-header metapackage; at the review date it depends on Linux 7.3.4 headers.
+14. [Debian Packages — linux-image-amd64, Trixie Stable](https://packages.debian.org/trixie/amd64/linux-image-amd64) — Stable kernel metapackage and Linux 6.12.x.
+15. [Debian Packages — linux-image-amd64, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/linux-image-amd64) — Backports kernel metapackage and Linux 7.3.4.
+16. [Debian Changelog — nvidia-graphics-drivers 550.163.01-4~bpo13+1](https://metadata.ftp-master.debian.org/changelogs/non-free/n/nvidia-graphics-drivers/nvidia-graphics-drivers_550.163.01-4~bpo13%2B1_changelog) — records the kernel-module build compatibility patch for Linux 6.17.
+17. [Debian Packages — nvidia-open-kernel-dkms, Trixie Backports](https://packages.debian.org/trixie-backports/amd64/nvidia-open-kernel-dkms) — package description, including its stated tested kernel version limit of Linux 6.18.
+18. [Debian Packages — pciutils, Trixie](https://packages.debian.org/trixie/amd64/pciutils) — package providing `lspci`.
+19. [Debian Packages — dkms, Trixie](https://packages.debian.org/trixie/dkms) — dynamic kernel-module build framework.
+20. [Debian Manpages — dkms(8), Trixie](https://manpages.debian.org/trixie/dkms/dkms.8.en.html) — `dkms status`, `dkms autoinstall`, and MOK handling.
 
 ### Official NVIDIA documentation
 
-17. [NVIDIA — Supported NVIDIA GPU Products, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/supportedchips.html) — supported models and PCI IDs for the reviewed driver branch.
-18. [NVIDIA — Open Linux Kernel Modules, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/kernel_open.html) — differences between proprietary and open modules, limitations, and GPU-generation support.
-19. [NVIDIA — PRIME Render Offload, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/primerenderoffload.html) — official environment variables for running OpenGL, Vulkan, and EGL applications on a discrete NVIDIA GPU.
+21. [NVIDIA — Supported NVIDIA GPU Products, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/supportedchips.html) — supported models and PCI IDs for the reviewed driver branch.
+22. [NVIDIA — Open Linux Kernel Modules, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/kernel_open.html) — differences between proprietary and open modules, limitations, and GPU-generation support.
+23. [NVIDIA — PRIME Render Offload, driver 550.163.01](https://download.nvidia.com/XFree86/Linux-x86_64/550.163.01/README/primerenderoffload.html) — official environment variables for running OpenGL, Vulkan, and EGL applications on a discrete NVIDIA GPU.
 
 ### DKMS and `Secure Boot` on Debian
 
-20. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — external module builds, signing, and MOK enrollment.
-21. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — Secure Boot, MOK, and DKMS module signing on Debian.
-22. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — Machine Owner Key management utility.
+24. [Debian Administrator’s Handbook — Compiling a Kernel: DKMS and Secure Boot](https://www.debian.org/doc/manuals/debian-handbook/sect.kernel-compilation.en.html) — external module builds, signing, and MOK enrollment.
+25. [Debian Wiki — SecureBoot](https://wiki.debian.org/SecureBoot) — Secure Boot, MOK, and DKMS module signing on Debian.
+26. [Debian Packages — mokutil, Trixie](https://packages.debian.org/trixie/mokutil) — Machine Owner Key management utility.
 
 ---
 
