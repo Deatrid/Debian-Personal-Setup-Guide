@@ -28,7 +28,7 @@ This page covers:
 - switching the Java runtime and compiler;
 - verifying the selected version.
 
-All administrative commands are run in Konsole from a separate root session obtained with `su -`. Installation commands do not use `sudo`.
+All administrative commands are run in Konsole from a separate root session obtained with `su -`.
 
 These instructions target Debian 13 Trixie. Do not add Bookworm, Bullseye, Forky, Sid, or third-party repositories to Trixie to obtain another Java version. A package with the same name in another Debian release is not necessarily compatible with Trixie.
 
