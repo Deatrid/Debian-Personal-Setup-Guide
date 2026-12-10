@@ -319,3 +319,10 @@ apt-cache policy openjdk-21-jdk openjdk-25-jdk
 - [Debian Manpages — apt-cache(8), Trixie](https://manpages.debian.org/trixie/apt/apt-cache.8.en.html)
 - [Debian Wiki — Java](https://wiki.debian.org/Java)
 - [Debian Wiki — Debian Testing](https://wiki.debian.org/DebianTesting)
+
+## Применение изменений и перезагрузка
+
+Перезагрузка Debian не требуется ни после установки OpenJDK, ни после переключения версии через `update-java-alternatives` или `update-alternatives`. Новые процессы будут запускаться с выбранной средой Java.
+
+Уже работающие приложения и процессы JVM продолжают использовать ту виртуальную машину, с которой были запущены. Чтобы они использовали обновлённую или выбранную версию Java, корректно закрой и запусти их заново. Перезапускать всю систему или открывать новую сессию KDE только ради этого не нужно.
+
