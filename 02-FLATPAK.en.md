@@ -179,3 +179,10 @@ Technical information and commands are checked against Debian, Flatpak, and Flat
 7. [Debian Manpages — flatpak-remote-add(1), Trixie](https://manpages.debian.org/trixie/flatpak/flatpak-remote-add.1.en.html) and [flatpak-remotes(1), Trixie](https://manpages.debian.org/trixie/flatpak/flatpak-remotes.1.en.html) — manual pages for the Flatpak commands in Debian 13.
 
 Debian, Flatpak, KDE, and Flathub are independent projects. This page is a Debian Personal Setup Guide document, not official documentation of these projects and not an endorsement by them.
+
+## Rebooting and completing setup
+
+This procedure includes one system restart in Section 7. It follows Flathub's official Debian setup instructions, which require a restart to complete the setup after installing Flatpak and adding Flathub. Perform this restart once after completing the listed steps.
+
+There is no need to reboot after installing each individual Flatpak application. After logging back into KDE Plasma, verify Flatpak integration in Discover and check that Flathub is listed.
+
