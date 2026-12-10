@@ -610,3 +610,12 @@ At the date of review, the current Debian Stable release is Debian 13 Trixie, po
 ---
 
 This page describes the standard Intel Arc graphics stack using Debian packages. Separate compute APIs, optimization for specific games, power profiles and fine-tuning of individual applications are outside the scope of this stage of the guide.
+
+## Applying changes and rebooting
+
+This procedure already includes a reboot after installing the kernel and graphics firmware in Section 9. Perform it once after package installation, then verify the active kernel and driver binding. No additional reboot is needed after the VA-API and Vulkan checks unless you installed further system components that require a new boot.
+
+If you changed UEFI settings in Section 4, such as enabling Above 4G Decoding or Re-Size BAR, save the firmware settings and restart the computer so the motherboard firmware can apply them. This is a separate UEFI-level action; the reboot in Section 9 is for activating the installed kernel and updated graphics firmware.
+
+If only user-space Mesa libraries were updated, with no kernel or firmware changes, a full system reboot is normally unnecessary. Restart the applications that use the graphics stack.
+
