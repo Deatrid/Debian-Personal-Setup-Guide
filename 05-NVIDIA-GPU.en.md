@@ -70,7 +70,7 @@ In Debian Stable, `nvidia-driver` is in the `non-free` component. `nvidia-open-k
 
 ## 3. Prerequisites and system checks
 
-Pages 05 (AMD GPU) and 06 (Intel Arc) are separate hardware-specific instructions, not mandatory steps for an NVIDIA system. Do not carry their AMD- or Intel-specific driver commands and APT preference rules over to an NVIDIA setup. The common Trixie Backports source may be used, but kernel selection must be assessed separately from the NVIDIA driver version.
+Pages 03 (AMD GPU) and 04 (Intel Arc) are separate hardware-specific instructions, not mandatory steps for an NVIDIA system. Do not carry their AMD- or Intel-specific driver commands and APT preference rules over to an NVIDIA setup. The common Trixie Backports source may be used, but kernel selection must be assessed separately from the NVIDIA driver version.
 
 Before proceeding, make sure that:
 
