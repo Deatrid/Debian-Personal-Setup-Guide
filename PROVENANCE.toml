@@ -39,7 +39,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "a0d72a2592808b136782b5dbca50e0f2a154b8c4fed336a37b132a91c3bdcfea"
+sha256 = "0d2c0b8c3b8a45f85f90497bb5c1675a8a305a044d3c8f8fe29dfadadf6ba766"
 
 [[files]]
 path = ".github/workflows/stage-archive-binaries.yml"
@@ -368,4 +368,4 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "8c2a1955a5df1c7be6617fd10780e57e8649bc300c09b3ced9b1f838c753d34a"
+sha256 = "125e6feea4a44a416ddbe76c4bb2be7e09dd741fe77a1ecee86d3d994c058a79"
