@@ -180,8 +180,11 @@ jobs:
               commit = manifest.get("Source-Commit", "")
               if not ref.startswith("refs/heads/archive-sources/") or not re.fullmatch(r"[0-9a-f]{40}", commit):
                   raise SystemExit(f"{name}: source commit is not pinned.")
+              if not ref.startswith("refs/heads/archive-sources/"):
+                  raise SystemExit(f"{name}: source pin is outside archive-sources/.")
+              remote_ref = "refs/remotes/origin/" + ref.removeprefix("refs/heads/")
               pinned = subprocess.check_output(
-                  ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"],
+                  ["git", "rev-parse", "--verify", f"{remote_ref}^{{commit}}"],
                   text=True,
               ).strip()
               if pinned != commit:
