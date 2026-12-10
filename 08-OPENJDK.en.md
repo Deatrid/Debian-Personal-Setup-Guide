@@ -140,7 +140,7 @@ Alternatively, install the version explicitly:
 apt install openjdk-21-jdk
 ~~~
 
-The JDK package includes the Java runtime and the `javac` compiler. Debian does not require a separate Fedora-style `-devel` package: the Debian package is named `openjdk-21-jdk`.
+The JDK package includes the Java runtime and the `javac` compiler. A separate package with a `-devel` suffix is not required: `openjdk-21-jdk` already includes the `javac` compiler.
 
 ### 5.2. Additional OpenJDK 25
 
