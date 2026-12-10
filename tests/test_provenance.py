@@ -114,13 +114,72 @@ class ProvenanceTests(unittest.TestCase):
         remote_image = self.readme + "\n![remote asset](https://example.invalid/image.png)\n"
         (self.root / "README.md").write_text(remote_image, encoding="utf-8")
         errors = check_provenance.validate(self.root)
-        self.assertTrue(any("remote Markdown images are not permitted" in error for error in errors))
+        self.assertTrue(any("remote or inline Markdown images are not permitted" in error for error in errors))
 
     def test_remote_html_media_is_rejected(self) -> None:
         remote_media = self.readme + '\n<video controls><source src="https://example.invalid/demo.mp4"></video>\n'
         (self.root / "README.md").write_text(remote_media, encoding="utf-8")
         errors = check_provenance.validate(self.root)
-        self.assertTrue(any("remote embedded media is not permitted" in error for error in errors))
+        self.assertTrue(any("remote or inline embedded media is not permitted" in error for error in errors))
+
+
+    def test_remote_markdown_reference_image_is_rejected(self) -> None:
+        markdown = (
+            self.readme
+            + "\n![diagram][remote-diagram]\n"
+            + "\n[remote-diagram]: https://example.invalid/diagram.svg\n"
+        )
+        (self.root / "README.md").write_text(markdown, encoding="utf-8")
+        errors = check_provenance.check_remote_embeds(["README.md"], self.root)
+        self.assertTrue(any("remote or inline Markdown images are not permitted" in error for error in errors))
+
+    def test_remote_html_srcset_is_rejected(self) -> None:
+        markup = self.readme + (
+            '\n<picture><source srcset="/local.webp 1x, '
+            'https://example.invalid/remote.webp 2x"></picture>\n'
+        )
+        (self.root / "README.md").write_text(markup, encoding="utf-8")
+        errors = check_provenance.check_remote_embeds(["README.md"], self.root)
+        self.assertTrue(any("remote or inline embedded media is not permitted" in error for error in errors))
+
+    def test_remote_svg_use_reference_is_rejected(self) -> None:
+        markup = self.readme + (
+            '\n<svg><use href="https://example.invalid/sprite.svg#symbol"></use></svg>\n'
+        )
+        (self.root / "README.md").write_text(markup, encoding="utf-8")
+        errors = check_provenance.check_remote_embeds(["README.md"], self.root)
+        self.assertTrue(any("remote or inline embedded media is not permitted" in error for error in errors))
+
+    def test_remote_css_background_is_rejected(self) -> None:
+        css = self.root / "theme.css"
+        css.write_text(
+            "/* local stylesheet */\n"
+            ".hero { background-image: url('https://example.invalid/background.webp'); }\n",
+            encoding="utf-8",
+        )
+        errors = check_provenance.check_remote_embeds(["theme.css"], self.root)
+        self.assertTrue(any("remote or inline CSS media resources are not permitted" in error for error in errors))
+
+    def test_inline_data_uri_media_is_rejected(self) -> None:
+        markup = self.readme + '\n<img src="data:image/png;base64,AAAA">\n'
+        (self.root / "README.md").write_text(markup, encoding="utf-8")
+        errors = check_provenance.check_remote_embeds(["README.md"], self.root)
+        self.assertTrue(any("remote or inline embedded media is not permitted" in error for error in errors))
+
+    def test_media_examples_inside_code_blocks_are_ignored(self) -> None:
+        fence = chr(96) * 3
+        example = (
+            self.readme
+            + "\n"
+            + fence
+            + "html\n<img src='https://example.invalid/example.png'>\n"
+            + fence
+            + "\n"
+            + "Inline example: `![remote](https://example.invalid/inline.png)`\n"
+        )
+        (self.root / "README.md").write_text(example, encoding="utf-8")
+        errors = check_provenance.check_remote_embeds(["README.md"], self.root)
+        self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":

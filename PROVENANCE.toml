@@ -344,7 +344,7 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "a1f85f0d4b6e2878b4dbaa2e9c7ded33af688e438b4c44b60c4247c7fed6cb19"
+sha256 = "781db6ac301f1e60cb2a6f0abdffa4e622077ba360c3c81d7346df727ca9dc3f"
 
 [[files]]
 path = "scripts/update_provenance.py"
@@ -368,4 +368,4 @@ classification = "project-original"
 copyright = ["2026 Deatrid"]
 license = "GPL-3.0-only"
 origin = "created-for-project"
-sha256 = "125e6feea4a44a416ddbe76c4bb2be7e09dd741fe77a1ecee86d3d994c058a79"
+sha256 = "98efb5be90625d0ad160fcfcc780e0b70fdf0d124c0aaf1566a567a7f0f92cf1"
