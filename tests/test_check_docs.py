@@ -210,6 +210,81 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(errors, [])
 
 
+class MarkdownTests(unittest.TestCase):
+    def setUp(self) -> None:
+        check_docs.ERRORS.clear()
+
+    def scan(self, root: Path) -> list[str]:
+        paths = sorted(path.relative_to(root).as_posix() for path in root.rglob("*.md"))
+        check_docs.ERRORS.clear()
+        check_docs.check_markdown(paths, root)
+        return list(check_docs.ERRORS)
+
+    def write(self, root: Path, name: str, content: str) -> None:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def test_localization_pairs_are_discovered_automatically(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "08-OPENJDK.ru.md",
+                       "# 08. Установка OpenJDK\n\nАнглийский перевод: [English edition](08-OPENJDK.en.md)\n")
+            self.write(root, "08-OPENJDK.en.md",
+                       "# 08. Installing OpenJDK\n\nRussian original: [Русская версия](08-OPENJDK.ru.md)\n")
+            self.assertEqual(self.scan(root), [])
+
+    def test_missing_translation_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "10-NEW-PAGE.ru.md", "# 10. Новая страница\n")
+            errors = self.scan(root)
+            self.assertTrue(any("localization pair is incomplete" in error for error in errors))
+
+    def test_missing_local_link_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "guide.md", "# Guide\n\n[Missing page](missing.md)\n")
+            errors = self.scan(root)
+            self.assertTrue(any("local link target does not exist" in error for error in errors))
+
+    def test_local_link_cannot_escape_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            root = parent / "repository"
+            root.mkdir()
+            (parent / "outside.md").write_text("# Outside\n", encoding="utf-8")
+            self.write(root, "guide.md", "# Guide\n\n[Outside](../outside.md)\n")
+            errors = self.scan(root)
+            self.assertTrue(any("local link escapes repository" in error for error in errors))
+
+    def test_links_inside_fenced_examples_are_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fence = chr(96) * 3
+            self.write(root, "guide.md", "# Guide\n\n" + fence + "markdown\n[Example](not-a-real-file.md)\n" + fence + "\n")
+            self.assertEqual(self.scan(root), [])
+
+    def test_cross_language_link_requires_a_labelled_edition_switch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "page.ru.md", "# Страница\n\n[Another page](other.en.md)\n")
+            self.write(root, "page.en.md", "# Page\n")
+            self.write(root, "other.ru.md", "# Другая страница\n")
+            self.write(root, "other.en.md", "# Other page\n")
+            errors = self.scan(root)
+            self.assertTrue(any("cross-language link" in error for error in errors))
+
+    def test_labelled_switch_to_the_paired_document_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "page.ru.md",
+                       "# Страница\n\n**Английская редакция:** [English edition](page.en.md)\n")
+            self.write(root, "page.en.md",
+                       "# Page\n\n**Russian original:** [Русская редакция](page.ru.md)\n")
+            self.assertEqual(self.scan(root), [])
+
+
 class LicenseTests(unittest.TestCase):
     def setUp(self) -> None:
         check_docs.ERRORS.clear()
