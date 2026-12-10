@@ -275,6 +275,27 @@ class MarkdownTests(unittest.TestCase):
             errors = self.scan(root)
             self.assertTrue(any("cross-language link" in error for error in errors))
 
+
+    def test_mismatched_translation_heading_structure_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "page.ru.md", "# Страница\n\n## 1. Раздел\n")
+            self.write(root, "page.en.md", "# Page\n\n## 1. Section\n\n### Extra\n")
+            errors = self.scan(root)
+            self.assertTrue(any("heading structure does not match" in error for error in errors))
+
+    def test_local_link_through_a_symlink_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            root = parent / "repository"
+            root.mkdir()
+            outside = parent / "outside.md"
+            outside.write_text("# Outside\n", encoding="utf-8")
+            (root / "linked.md").symlink_to(outside)
+            self.write(root, "guide.md", "# Guide\n\n[Linked](linked.md)\n")
+            errors = self.scan(root)
+            self.assertTrue(any("symbolic link" in error for error in errors))
+
     def test_labelled_switch_to_the_paired_document_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
