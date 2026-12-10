@@ -1,0 +1,8 @@
+Snapshot: snapshot-2026-12-10-review-guide-pages-01-09-2026-12-10
+Source-Repository: Deatrid/Debian-Personal-Setup-Guide
+Source-Ref: refs/heads/archive-sources/review-guide-pages-01-09-2026-12-10
+Source-Commit: f4eb9d11a6be9ca24d22c8b1eb4ff16153cf71d1
+Created-UTC: 2026-12-10T08:54:03Z
+Archive: source.tar.xz
+File-Count: 36
+Source-Branch: review/guide-pages-01-09-2026-12-10
