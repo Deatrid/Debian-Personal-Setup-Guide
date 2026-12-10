@@ -229,3 +229,10 @@ All links below lead to package pages in the official Debian Trixie repository.
 ---
 
 This page covers package installation and basic package-presence checks. Application-specific configuration, playback troubleshooting, and diagnosis of a particular Bluetooth codec are separate topics.
+
+## Applying changes and rebooting
+
+A Debian system reboot is normally not required. After installing or updating multimedia libraries, close and relaunch the applications that use them: already-running processes may continue using libraries loaded before the update.
+
+If KDE Plasma does not detect newly installed PipeWire or Bluetooth components, first log out of the desktop session and log in again. A full system reboot is not a standard requirement for the FFmpeg, LAME, GStreamer, or PipeWire Bluetooth plugin installation covered by this page.
+
