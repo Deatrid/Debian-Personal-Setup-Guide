@@ -10,24 +10,39 @@ import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
-from urllib.parse import unquote, urlparse
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = "SPDX_POLICY.toml"
 PROJECT_LICENSE = "GPL-3.0-only"
 LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
-REQUIRED = {
-    "LICENSE", "README.md", "README.ru.md", "README.en.md",
-    "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
-    "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md", POLICY,
-}
-PAIRS = (
-    ("README.ru.md", "README.en.md"),
-    ("PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md"),
-    ("SPDX_POLICY.ru.md", "SPDX_POLICY.en.md"),
-    ("CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md"),
+GUIDE_PAGE_STEMS = (
+    "01-APT-SOURCES",
+    "02-SSD-NVME-EXT4",
+    "03-AMD-GPU-KERNEL-MESA-BACKPORTS",
+    "04-INTEL-ARC-GPU",
+    "05-NVIDIA-GPU",
+    "06-MULTIMEDIA",
+    "07-FLATPAK",
+    "08-OPENJDK",
+    "09-PC-MONITORING",
 )
+REQUIRED_GUIDE_DOCUMENTS = {
+    f"{stem}.{language}.md"
+    for stem in GUIDE_PAGE_STEMS
+    for language in ("ru", "en")
+} | {
+    "GUIDE_VERIFICATION_STATUS.ru.md",
+    "GUIDE_VERIFICATION_STATUS.en.md",
+}
+REQUIRED = {
+    "LICENSE", "README.md", "README.en.md",
+    "PROJECT_PRINCIPLES.ru.md", "PROJECT_PRINCIPLES.en.md",
+    "SPDX_POLICY.ru.md", "SPDX_POLICY.en.md",
+    "CI_TRUST_MODEL.ru.md", "CI_TRUST_MODEL.en.md",
+    "QUALITY_ASSURANCE.ru.md", "QUALITY_ASSURANCE.en.md", POLICY,
+} | REQUIRED_GUIDE_DOCUMENTS
 HASH_EXT = {".bash", ".cfg", ".conf", ".desktop", ".env", ".ini", ".py", ".service", ".sh", ".toml", ".yaml", ".yml"}
 HTML_EXT = {".htm", ".html", ".md", ".svg", ".xml"}
 C_EXT = {".c", ".cc", ".cpp", ".go", ".h", ".hpp", ".java", ".js", ".jsx", ".php", ".rs", ".scss", ".ts", ".tsx"}
@@ -42,10 +57,42 @@ def fail(message: str) -> None:
     ERRORS.append(message)
 
 
+def check_required_files(paths: list[str]) -> None:
+    """Require the complete bilingual guide and its project policies."""
+    for path in sorted(REQUIRED - set(paths)):
+        fail(f"required file missing from Git inventory: {path}")
+
+
+def safe_path(root: Path, path: str) -> Path | None:
+    """Resolve a repository-relative path without following symbolic links."""
+    relative = PurePosixPath(path)
+    if relative.is_absolute() or "\\" in path:
+        fail(f"{path}: path is not a safe repository-relative path")
+        return None
+
+    candidate = root.joinpath(*relative.parts)
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            fail(f"{path}: symbolic links are not permitted in validated paths")
+            return None
+
+    try:
+        candidate.resolve(strict=False).relative_to(root.resolve())
+    except (OSError, ValueError):
+        fail(f"{path}: path escapes the repository or cannot be resolved safely")
+        return None
+    return candidate
+
+
 def read(path: str, root: Path | None = None) -> str | None:
     root = ROOT if root is None else root
+    source = safe_path(root, path)
+    if source is None:
+        return None
     try:
-        return (root / path).read_text(encoding="utf-8")
+        return source.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         fail(f"{path}: not UTF-8 text; use a matching .license sidecar")
     except OSError as error:
@@ -204,7 +251,7 @@ def load_policy(paths: set[str], root: Path | None = None) -> dict[str, dict]:
         if kind != "third-party" or set(entry) != {"classification", "reason", "source", "license", "copyright"}:
             fail(f"{POLICY}: invalid third-party entry for {path}")
             continue
-        source = urlparse(entry["source"]) if isinstance(entry["source"], str) else None
+        source = urlsplit(entry["source"]) if isinstance(entry["source"], str) else None
         notices = entry["copyright"]
         if not source or source.scheme != "https" or not source.netloc:
             fail(f"{POLICY}: {path} requires an HTTPS source")
@@ -295,19 +342,34 @@ def check_spdx(paths: list[str], root: Path | None = None) -> None:
             check_tags(tags, metadata_path)
 
 
-def heading_signature(content: str) -> list[tuple[int, str | None]]:
-    result, fence, marker, length = [], False, None, 0
+def markdown_without_fences(content: str) -> str:
+    """Remove comments and fenced examples before inspecting Markdown structure."""
+    content = re.sub(
+        r"<!--.*?-->",
+        lambda match: "\n" * match.group(0).count("\n"),
+        content,
+        flags=re.S,
+    )
+    visible: list[str] = []
+    in_fence, marker, length = False, None, 0
+    fence_pattern = r"^\s{0,3}(" + chr(96) + r"{3,}|~{3,})"
     for line in content.splitlines():
-        match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        match = re.match(fence_pattern, line)
         if match:
             token = match.group(1)
-            if not fence:
-                fence, marker, length = True, token[0], len(token)
+            if not in_fence:
+                in_fence, marker, length = True, token[0], len(token)
             elif token[0] == marker and len(token) >= length:
-                fence = False
+                in_fence = False
+            visible.append("")
             continue
-        if fence:
-            continue
+        visible.append("" if in_fence else line)
+    return "\n".join(visible)
+
+
+def heading_signature(content: str) -> list[tuple[int, str | None]]:
+    result: list[tuple[int, str | None]] = []
+    for line in markdown_without_fences(content).splitlines():
         match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if match:
             number = re.match(r"(\d+)\.", match.group(2))
@@ -315,40 +377,232 @@ def heading_signature(content: str) -> list[tuple[int, str | None]]:
     return result
 
 
+def discover_localization_pairs(paths: list[str]) -> list[tuple[str, str]]:
+    """Discover every .ru.md/.en.md pair and reject incomplete translations."""
+    known = set(paths)
+    stems: set[str] = set()
+    for path in known:
+        # The two root README files are checked as landing pages below,
+        # not as an ordinary .ru.md/.en.md document pair.
+        if PurePosixPath(path).name.casefold().startswith("readme."):
+            continue
+        if path.endswith(".ru.md"):
+            stems.add(path[:-len(".ru.md")])
+        elif path.endswith(".en.md"):
+            stems.add(path[:-len(".en.md")])
+
+    pairs: list[tuple[str, str]] = []
+    for stem in sorted(stems):
+        russian, english = f"{stem}.ru.md", f"{stem}.en.md"
+        if russian not in known or english not in known:
+            fail(f"{russian} and {english}: localization pair is incomplete")
+            continue
+        pairs.append((russian, english))
+    return pairs
+
+
+def check_readme_language_routing(paths: list[str], root: Path) -> None:
+    """Keep the GitHub landing pages separate and index each locale's documents."""
+    known = set(paths)
+    canonical_readmes = {"README.md", "README.en.md"}
+    legacy_readmes = sorted(
+        path for path in known
+        if PurePosixPath(path).name.casefold() == "readme.ru.md"
+    )
+
+    if not known.intersection(canonical_readmes | {"README.ru.md"}):
+        return
+
+    for legacy in legacy_readmes:
+        fail(f"{legacy}: use README.md as the Russian landing page; README.ru.md is obsolete")
+
+    for missing in sorted(canonical_readmes - known):
+        fail(f"required localized landing page is missing: {missing}")
+
+    localized_documents = {
+        path for path in known
+        if not PurePosixPath(path).name.casefold().startswith("readme.")
+        and (path.endswith(".ru.md") or path.endswith(".en.md"))
+    }
+
+    for readme, is_english in (
+        ("README.md", False),
+        ("README.en.md", True),
+    ):
+        if readme not in known:
+            continue
+        content = read(readme, root)
+        if content is None:
+            continue
+
+        visible = markdown_without_fences(content)
+        raw_targets = re.findall(r"\]\(([^)]+)\)", visible)
+        raw_targets.extend(
+            re.findall(r"""\bhref\s*=\s*["']([^"']+)["']""", visible, flags=re.I)
+        )
+        targets: set[str] = set()
+
+        for raw_target in raw_targets:
+            target = raw_target.strip().strip("<>")
+            parsed = urlsplit(target)
+            if parsed.scheme in {"http", "https", "mailto"}:
+                continue
+            if parsed.scheme or parsed.netloc or not parsed.path:
+                continue
+
+            relative_target = (
+                PurePosixPath(readme).parent / PurePosixPath(unquote(parsed.path))
+            ).as_posix()
+            candidate = safe_path(root, relative_target)
+            if candidate is None:
+                continue
+            try:
+                normalized = candidate.resolve(strict=False).relative_to(
+                    root.resolve()
+                ).as_posix()
+            except (OSError, ValueError):
+                continue
+
+            if not candidate.is_file():
+                fail(f"{readme}: local link target does not exist as a file: {target}")
+                continue
+
+            targets.add(normalized)
+            if is_english and normalized.endswith(".ru.md"):
+                fail(f"{readme}: English (US) landing page must not link to Russian documents: {normalized}")
+            elif not is_english and normalized.endswith(".en.md") and normalized != "README.en.md":
+                fail(f"{readme}: Russian landing page must not link to English documents: {normalized}")
+
+        for language_page in sorted(canonical_readmes):
+            if language_page not in targets:
+                fail(f"{readme}: language switch must link to {language_page}")
+
+        expected_suffix = ".en.md" if is_english else ".ru.md"
+        missing_documents = sorted(
+            path for path in localized_documents
+            if path.endswith(expected_suffix) and path not in targets
+        )
+        for missing in missing_documents:
+            fail(f"{readme}: localized document is not listed on its language page: {missing}")
+
+
+def check_document_language_routing(paths: list[str], root: Path) -> None:
+    """Allow cross-language links only as a labelled switch to the same document."""
+    known = set(paths)
+    root_resolved = root.resolve()
+
+    for path in sorted(known):
+        if not (path.endswith(".ru.md") or path.endswith(".en.md")):
+            continue
+        if Path(path).name.casefold().startswith("readme"):
+            # README files are indexes and intentionally link to both editions.
+            continue
+
+        is_english = path.endswith(".en.md")
+        paired_document = (
+            path[:-len(".en.md")] + ".ru.md"
+            if is_english
+            else path[:-len(".ru.md")] + ".en.md"
+        )
+        content = read(path, root)
+        if content is None:
+            continue
+
+        visible = markdown_without_fences(content)
+        switch_labels = (
+            ("russian original", "russian edition", "russian version",
+             "русский оригинал", "русская редакция", "русская версия")
+            if is_english
+            else ("english translation", "english edition", "english version",
+                  "английский перевод", "английская редакция", "английская версия")
+        )
+
+        for line_number, line in enumerate(visible.splitlines(), start=1):
+            for match in re.finditer(r"\]\(([^)]+)\)", line):
+                raw_target = match.group(1).strip().strip("<>")
+                parsed = urlsplit(raw_target)
+                if parsed.scheme or parsed.netloc or not parsed.path:
+                    continue
+
+                candidate = (root / path).parent / unquote(parsed.path)
+                try:
+                    normalized = candidate.resolve(strict=False).relative_to(
+                        root_resolved
+                    ).as_posix()
+                except (OSError, ValueError):
+                    # The general Markdown link checker reports escaping paths.
+                    continue
+
+                crosses_language = (
+                    normalized.endswith(".en.md")
+                    if not is_english
+                    else normalized.endswith(".ru.md")
+                )
+                if not crosses_language:
+                    continue
+
+                label_start = line.rfind("[", 0, match.start())
+                line_prefix = line[
+                    :label_start if label_start >= 0 else match.start()
+                ].casefold()
+                is_explicit_switch = (
+                    normalized == paired_document
+                    and any(label in line_prefix for label in switch_labels)
+                )
+                if not is_explicit_switch:
+                    edition = "Russian" if is_english else "English"
+                    fail(
+                        f"{path}:{line_number}: cross-language link to the {edition} "
+                        "edition is allowed only as a labelled switch to the paired document"
+                    )
+
+
 def check_markdown(paths: list[str], root: Path | None = None) -> None:
     root = ROOT if root is None else root
+
     for path in paths:
         if Path(path).suffix.lower() != ".md":
             continue
         content = read(path, root)
         if content is None:
             continue
-        fence, marker, length = False, None, 0
-        for index, line in enumerate(content.splitlines()):
-            match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
-            if match:
-                token = match.group(1)
-                if not fence:
-                    fence, marker, length = True, token[0], len(token)
-                elif token[0] == marker and len(token) >= length:
-                    fence = False
+
+        visible = markdown_without_fences(content)
+        lines = visible.splitlines()
+        for index, line in enumerate(lines):
+            if not re.match(r"^\s{0,3}#{1,6}\s+", line):
                 continue
-            if fence or not re.match(r"^\s{0,3}#{1,6}\s+", line):
-                continue
-            lines = content.splitlines()
             if index and lines[index - 1].strip():
                 fail(f"{path}:{index + 1}: blank line required before Markdown heading")
-        for target in re.findall(r"(?<!!)\[[^\]]+\]\(([^)]+)\)", content):
-            target = target.strip().strip("<>")
-            if not target or target.startswith(("#", "https://", "http://", "mailto:")):
+
+        for raw_target in re.findall(r"\]\(([^)]+)\)", visible):
+            target = raw_target.strip().strip("<>")
+            parsed = urlsplit(target)
+            if parsed.scheme in {"http", "https", "mailto"}:
                 continue
-            fragment = unquote(target.split("#", 1)[0].split("?", 1)[0])
-            if fragment and not ((root / path).parent / fragment).is_file():
-                fail(f"{path}: local link target does not exist: {target}")
-    for ru, en in PAIRS:
-        left, right = read(ru, root), read(en, root)
-        if left is not None and right is not None and heading_signature(left) != heading_signature(right):
-            fail(f"{ru} and {en}: heading structure does not match")
+            if parsed.scheme or parsed.netloc:
+                fail(f"{path}: unsupported or protocol-relative link target: {target}")
+                continue
+            if not parsed.path:
+                continue
+
+            relative_target = (
+                PurePosixPath(path).parent / PurePosixPath(unquote(parsed.path))
+            ).as_posix()
+            candidate = safe_path(root, relative_target)
+            if candidate is None:
+                continue
+            if not candidate.is_file():
+                fail(f"{path}: local link target does not exist as a file: {target}")
+
+    pairs = discover_localization_pairs(paths)
+    check_readme_language_routing(paths, root)
+    check_document_language_routing(paths, root)
+    for russian, english in pairs:
+        left, right = read(russian, root), read(english, root)
+        if left is not None and right is not None:
+            if heading_signature(left) != heading_signature(right):
+                fail(f"{russian} and {english}: heading structure does not match")
 
 
 def check_license_text(root: Path | None = None) -> None:
@@ -381,6 +635,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT,
                         help="repository tree to validate (defaults to the validator's own checkout)")
     args = parser.parse_args()
+    ERRORS.clear()
     root = args.root.resolve()
     if not root.is_dir():
         print(f"Documentation checks failed: repository path does not exist: {root}", file=sys.stderr)
@@ -393,8 +648,7 @@ def main() -> int:
     except RuntimeError as error:
         print(f"Documentation checks failed: {error}", file=sys.stderr)
         return 2
-    for path in sorted(REQUIRED - set(paths)):
-        fail(f"required file missing from Git inventory: {path}")
+    check_required_files(paths)
     check_spdx(paths, root)
     check_markdown(paths, root)
     check_license_text(root)

@@ -12,6 +12,9 @@ This document defines the trust boundaries of automated checks in Debian Persona
 ## Events and permissions
 
 - Pull requests use the standard `pull_request` event, not the privileged `pull_request_target` event.
+- Push validation runs on `main`, `spdx-*`, `docs/**`, `review/**`, and `experiment/**`, in addition to pull requests targeting `main`.
+- The matrix validates Python 3.11 and 3.14. The final `Validate project documentation` job exposes a stable required status and succeeds only when every matrix job succeeds.
+- The final job name is coupled to the `main` branch ruleset; changing it requires a coordinated update to the required check and a separate verification.
 - The workflow receives `contents: read` permission only.
 - Repository secrets are not used.
 - `actions/checkout` is pinned to a full commit SHA, and `persist-credentials` is disabled.

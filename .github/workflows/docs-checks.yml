@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Deatrid
 # SPDX-License-Identifier: GPL-3.0-only
-# Run unprivileged validation for pushes and pull requests.
+# Run read-only, unprivileged repository validation for pushes and pull requests.
 
 name: Documentation checks
 
@@ -9,6 +9,9 @@ on:
     branches:
       - main
       - 'spdx-*'
+      - 'docs/**'
+      - 'review/**'
+      - 'experiment/**'
   pull_request:
     branches:
       - main
@@ -17,24 +20,57 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   documentation:
-    name: Validate project documentation
+    name: Validate guide and SPDX (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - name: Check out the revision to validate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Install hash-pinned SPDX validation dependencies
-        run: >-
-          python3 -m pip install --require-hashes --only-binary=:all:
-          -r requirements-doc-checks.txt
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install hash-pinned validation dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-doc-checks.txt
 
       - name: Run automated tests
-        run: python3 -m unittest discover --start-directory tests --verbose
+        run: .venv/bin/python -m unittest discover --start-directory tests --verbose
 
       - name: Validate documentation and SPDX metadata
-        run: python3 scripts/check_docs.py
+        run: .venv/bin/python scripts/check_docs.py
+
+  required-check:
+    name: Validate project documentation
+    if: ${{ always() }}
+    needs: documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Require every validation matrix job to succeed
+        env:
+          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
+        run: |
+          if [ "$DOCUMENTATION_RESULT" != "success" ]; then
+            echo "::error::Documentation validation matrix did not succeed (result: $DOCUMENTATION_RESULT)."
+            exit 1
+          fi
+          echo "Documentation validation passed on all Python versions."
