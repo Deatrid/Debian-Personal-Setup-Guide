@@ -21,12 +21,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   documentation:
-    name: Validate guide and SPDX (Python ${{ matrix.python-version }})
+    name: Validate guide and SPDX (Python \${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -45,7 +45,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: \${{ matrix.python-version }}
 
       - name: Install hash-pinned validation dependencies
         run: |
@@ -58,16 +58,19 @@ jobs:
       - name: Validate documentation and SPDX metadata
         run: .venv/bin/python scripts/check_docs.py
 
+      - name: Validate provenance metadata and SHA-256 digests
+        run: .venv/bin/python scripts/check_provenance.py
+
   required-check:
     name: Validate project documentation
-    if: ${{ always() }}
+    if: \${{ always() }}
     needs: documentation
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
       - name: Require every validation matrix job to succeed
         env:
-          DOCUMENTATION_RESULT: ${{ needs.documentation.result }}
+          DOCUMENTATION_RESULT: \${{ needs.documentation.result }}
         run: |
           if [ "$DOCUMENTATION_RESULT" != "success" ]; then
             echo "::error::Documentation validation matrix did not succeed (result: $DOCUMENTATION_RESULT)."
